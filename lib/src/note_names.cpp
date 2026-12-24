@@ -1,0 +1,236 @@
+#include <algorithm>
+#include <array>
+#include <format>
+#include <span>
+
+#include "byte_reader.h"
+#include "elfnames.h"
+#include "image.h"
+
+namespace elf
+{
+
+namespace
+{
+
+struct NoteName
+{
+    std::string_view owner;
+    std::uint32_t type;
+    std::string_view name;
+};
+
+constexpr std::uint32_t abiTag = 1;
+constexpr std::uint32_t buildId = 3;
+constexpr std::uint32_t goldVersion = 4;
+constexpr std::uint32_t properties = 5;
+constexpr std::uint32_t goBuildId = 4;
+constexpr std::uint32_t packageMetadata = 0xcafe1a7e;
+constexpr std::uint32_t dlopenMetadata = 0x407c0c0a;
+
+constexpr auto noteNames = std::to_array<NoteName>({
+    {"GNU", abiTag, "ABI tag"},
+    {"GNU", 2, "hardware capabilities"},
+    {"GNU", buildId, "build ID"},
+    {"GNU", goldVersion, "gold version"},
+    {"GNU", properties, "properties"},
+    {"Go", goBuildId, "Go build ID"},
+    {"FDO", packageMetadata, "package metadata"},
+    {"FDO", dlopenMetadata, "dlopen metadata"},
+    {"stapsdt", 3, "SystemTap probe"},
+});
+
+/// Notes in core dumps.
+constexpr auto coreNoteNames = std::to_array<NoteName>({
+    {"CORE", 1, "PRSTATUS"},
+    {"CORE", 2, "FPREGSET"},
+    {"CORE", 3, "PRPSINFO"},
+    {"CORE", 4, "TASKSTRUCT"},
+    {"CORE", 6, "AUXV"},
+    {"CORE", 0x46494c45, "FILE"},
+    {"CORE", 0x53494749, "SIGINFO"},
+    {"LINUX", 0x46e62b7f, "PRXFPREG"},
+    {"LINUX", 0x100, "PPC_VMX"},
+    {"LINUX", 0x102, "PPC_VSX"},
+    {"LINUX", 0x200, "386_TLS"},
+    {"LINUX", 0x201, "386_IOPERM"},
+    {"LINUX", 0x202, "X86_XSTATE"},
+    {"LINUX", 0x204, "X86_SHSTK"},
+    {"LINUX", 0x300, "S390_HIGH_GPRS"},
+    {"LINUX", 0x307, "S390_SYSTEM_CALL"},
+    {"LINUX", 0x309, "S390_VXRS_LOW"},
+    {"LINUX", 0x30a, "S390_VXRS_HIGH"},
+    {"LINUX", 0x400, "ARM_VFP"},
+    {"LINUX", 0x401, "ARM_TLS"},
+    {"LINUX", 0x402, "ARM_HW_BREAK"},
+    {"LINUX", 0x403, "ARM_HW_WATCH"},
+    {"LINUX", 0x404, "ARM_SYSTEM_CALL"},
+    {"LINUX", 0x405, "ARM_SVE"},
+    {"LINUX", 0x406, "ARM_PAC_MASK"},
+});
+
+std::string hexText(Bytes data)
+{
+    std::string result;
+    result.reserve(data.size() * 2);
+    for(const std::uint8_t byte : data)
+    {
+        result += std::format("{:02x}", byte);
+    }
+    return result;
+}
+
+/// Text up to the first zero byte, or all of it.
+std::string plainText(Bytes data)
+{
+    return {data.begin(), std::ranges::find(data, std::uint8_t{0})};
+}
+
+std::string abiTagText(ByteReader reader)
+{
+    static constexpr std::array<std::string_view, 6> systems{"Linux",   "Hurd",   "Solaris",
+                                                             "FreeBSD", "NetBSD", "Syllable"};
+    const std::uint32_t system = reader.u32();
+    const std::uint32_t major = reader.u32();
+    const std::uint32_t minor = reader.u32();
+    const std::uint32_t patch = reader.u32();
+    return std::format("{} {}.{}.{}", system < systems.size() ? systems.at(system) : "unknown system", major,
+                       minor, patch);
+}
+
+struct PropertyBit
+{
+    std::uint32_t bit;
+    std::string_view name;
+};
+
+std::string bitNames(std::span<const PropertyBit> names, std::uint32_t bits)
+{
+    std::string result;
+    for(const PropertyBit& name : names)
+    {
+        if((bits & name.bit) != 0)
+        {
+            result += (result.empty() ? "" : " ") + std::string(name.name);
+            bits &= ~name.bit;
+        }
+    }
+    if(bits != 0 || result.empty())
+    {
+        result += std::format("{}{:#x}", result.empty() ? "" : " ", bits);
+    }
+    return result;
+}
+
+std::string propertyText(std::uint32_t type, Bytes data, const FileHeader& header)
+{
+    static constexpr auto x86Features =
+        std::to_array<PropertyBit>({{1, "IBT"}, {2, "SHSTK"}, {4, "LAM_U48"}, {8, "LAM_U57"}});
+    static constexpr std::array<PropertyBit, 4> x86Levels{
+        {{1, "x86-64-baseline"}, {2, "x86-64-v2"}, {4, "x86-64-v3"}, {8, "x86-64-v4"}}};
+    static constexpr auto x86Registers = std::to_array<PropertyBit>({
+        {0x1, "x86"},
+        {0x2, "x87"},
+        {0x4, "MMX"},
+        {0x8, "XMM"},
+        {0x10, "YMM"},
+        {0x20, "ZMM"},
+        {0x40, "FXSR"},
+        {0x80, "XSAVE"},
+        {0x100, "XSAVEOPT"},
+        {0x200, "XSAVEC"},
+        {0x400, "TMM"},
+        {0x800, "MASK"},
+    });
+    static constexpr auto armFeatures = std::to_array<PropertyBit>({{1, "BTI"}, {2, "PAC"}, {4, "GCS"}});
+    struct Property
+    {
+        bool arm;
+        std::uint32_t type;
+        std::string_view name;
+        std::span<const PropertyBit> bits;
+    };
+    static constexpr auto known = std::to_array<Property>({
+        {false, 0xc0000002, "x86 feature", x86Features},
+        {false, 0xc0008001, "x86 feature needed", x86Registers},
+        {false, 0xc0010001, "x86 feature used", x86Registers},
+        {false, 0xc0008002, "x86 ISA needed", x86Levels},
+        {false, 0xc0010002, "x86 ISA used", x86Levels},
+        {true, 0xc0000000, "AArch64 feature", armFeatures},
+    });
+    const bool x86 = header.machine == machine::amd64 || header.machine == machine::i386;
+    const auto* const property = std::ranges::find_if(
+        known,
+        [&](const Property& candidate)
+        {
+            return candidate.type == type && (candidate.arm ? header.machine == machine::aarch64 : x86);
+        });
+    if(property == known.end() || data.size() != 4)
+    {
+        return std::format("{:#x}: {}", type, hexText(data));
+    }
+    return std::format("{}: {}", property->name,
+                       bitNames(property->bits, ByteReader(data, header.byteOrder, header.fileClass).u32()));
+}
+
+/// A list of numbered properties. Returns nothing if it is damaged.
+std::string propertiesText(Bytes data, const FileHeader& header)
+{
+    const std::size_t alignment = header.fileClass == Class::Elf64 ? 8 : 4;
+    std::string result;
+    while(data.size() >= 8)
+    {
+        ByteReader reader(data, header.byteOrder, header.fileClass);
+        const std::uint32_t type = reader.u32();
+        const std::uint64_t size = reader.u32();
+        const Bytes value = clip(data, 8, size);
+        if(value.size() < size)
+        {
+            return {};
+        }
+        result += (result.empty() ? "" : ", ") + propertyText(type, value, header);
+        data = clip(data, 8 + (size + alignment - 1) / alignment * alignment, data.size());
+    }
+    return result;
+}
+
+} // namespace
+
+std::string noteTypeName(const Note& note, std::uint16_t fileType)
+{
+    const std::span<const NoteName> names = fileType == file_type::core
+                                                ? std::span<const NoteName>(coreNoteNames)
+                                                : std::span<const NoteName>(noteNames);
+    const auto found = std::ranges::find_if(names,
+                                            [&](const NoteName& name)
+                                            {
+                                                return name.owner == note.owner && name.type == note.type;
+                                            });
+    return found != names.end() ? std::string(found->name) : std::format("{:#x}", note.type);
+}
+
+std::string noteText(const Note& note, const FileHeader& header)
+{
+    std::string text;
+    if(header.type == file_type::core)
+    {
+        return std::format("{} bytes", note.description.size());
+    }
+    if(note.owner == "GNU" && note.type == abiTag && note.description.size() == 16)
+    {
+        text = abiTagText(ByteReader(note.description, header.byteOrder, header.fileClass));
+    }
+    else if(note.owner == "GNU" && note.type == properties)
+    {
+        text = propertiesText(note.description, header);
+    }
+    else if((note.owner == "GNU" && note.type == goldVersion) ||
+            (note.owner == "Go" && note.type == goBuildId) ||
+            (note.owner == "FDO" && (note.type == packageMetadata || note.type == dlopenMetadata)))
+    {
+        text = plainText(note.description);
+    }
+    return text.empty() ? hexText(note.description) : text;
+}
+
+} // namespace elf

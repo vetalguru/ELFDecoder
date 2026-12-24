@@ -1,0 +1,4 @@
+*.so binary
+*.o binary
+*.bin binary
+*.pdf binary

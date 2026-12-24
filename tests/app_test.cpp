@@ -1,0 +1,265 @@
+#include <gtest/gtest.h>
+
+#include <sstream>
+
+#include "app.h"
+#include "elf_builder.h"
+#include "layouts.h"
+#include "options.h"
+
+using app::Options;
+using app::parseOptions;
+using app::UsageError;
+
+namespace
+{
+
+const std::string sample = ELFDECODER_SAMPLES "/simple.bin";
+const std::string library = std::string(ELFDECODER_TEST_DATA) + "/arm.so";
+
+struct Result
+{
+    int code = 0;
+    std::string out;
+    std::string err;
+};
+
+Result run(const std::vector<std::string>& arguments, const std::string& input = "")
+{
+    std::istringstream in(input);
+    std::ostringstream out;
+    std::ostringstream err;
+    Result result;
+    result.code = app::run(arguments, {.in = in, .out = out, .err = err});
+    result.out = out.str();
+    result.err = err.str();
+    return result;
+}
+
+Result runWith(const std::vector<std::string>& arguments, const ElfBuilder& builder)
+{
+    const Content content = builder.build();
+    return run(arguments, {content.begin(), content.end()});
+}
+
+/// Accepts nothing, like a full disk.
+class FullBuffer : public std::streambuf
+{
+};
+
+} // namespace
+
+TEST(Options, Short)
+{
+    const Options options = parseOptions({"-lS", "-d", "a", "b"});
+    EXPECT_TRUE(options.segments);
+    EXPECT_TRUE(options.sections);
+    EXPECT_TRUE(options.dynamic);
+    EXPECT_FALSE(options.header);
+    EXPECT_FALSE(options.symbols);
+    EXPECT_EQ(options.files, (std::vector<std::string>{"a", "b"}));
+}
+
+TEST(Options, Long)
+{
+    const Options options = parseOptions({"--symbols", "a", "--relocations", "--notes", "--dump"});
+    EXPECT_TRUE(options.symbols);
+    EXPECT_TRUE(options.relocations);
+    EXPECT_TRUE(options.notes);
+    EXPECT_TRUE(options.dump);
+    EXPECT_FALSE(options.header);
+}
+
+TEST(Options, All)
+{
+    const Options options = parseOptions({"-a", "a"});
+    EXPECT_TRUE(options.header && options.segments && options.sections && options.groups && options.symbols &&
+                options.dynamic && options.relocations && options.notes && options.hashes);
+    EXPECT_FALSE(options.dump);
+}
+
+TEST(Options, HeaderIsDefault)
+{
+    EXPECT_TRUE(parseOptions({"a"}).header);
+}
+
+TEST(Options, FilesThatLookLikeOptions)
+{
+    EXPECT_EQ(parseOptions({"-", "--", "-a", "--"}).files, (std::vector<std::string>{"-", "-a", "--"}));
+}
+
+TEST(Options, Wrong)
+{
+    EXPECT_THROW(parseOptions({}), UsageError);
+    EXPECT_THROW(parseOptions({"-a"}), UsageError);
+    EXPECT_THROW(parseOptions({"-x", "a"}), UsageError);
+    EXPECT_THROW(parseOptions({"-ax", "a"}), UsageError);
+    EXPECT_THROW(parseOptions({"--sym", "a"}), UsageError);
+}
+
+TEST(App, Help)
+{
+    const Result result = run({"--help"});
+    EXPECT_EQ(result.code, 0);
+    EXPECT_TRUE(result.out.starts_with("Usage: ELFDecoder [options] <file>..."));
+    EXPECT_TRUE(contains(result.out, "-s, --symbols"));
+}
+
+TEST(App, Version)
+{
+    const Result result = run({"-V"});
+    EXPECT_EQ(result.code, 0);
+    EXPECT_EQ(result.out, "ELFDecoder " + app::versionText() + "\n");
+}
+
+TEST(App, WrongOption)
+{
+    const Result result = run({"--wrong\x1b", sample});
+    EXPECT_EQ(result.code, 2);
+    EXPECT_EQ(result.out, "");
+    EXPECT_EQ(result.err, "ELFDecoder: unknown option \"--wrong\\x1b\"\nSee ELFDecoder --help\n");
+}
+
+TEST(App, Header)
+{
+    const Result result = run({sample});
+    EXPECT_EQ(result.code, 0);
+    EXPECT_EQ(result.err, "");
+    EXPECT_TRUE(result.out.starts_with("ELF header\n  Magic: "));
+    EXPECT_TRUE(contains(result.out, "DYN (position-independent executable)"));
+    EXPECT_FALSE(contains(result.out, "Symbols"));
+}
+
+TEST(App, PartsAreSeparated)
+{
+    const Result result = run({"-nd", sample});
+    EXPECT_TRUE(result.out.starts_with("Dynamic section: "));
+    EXPECT_TRUE(contains(result.out, "\n\nNotes in .note.gnu.property: 1\n"));
+}
+
+TEST(App, SeveralFiles)
+{
+    const Result result = run({sample, "WRONG_FILE_NAME", library});
+    EXPECT_EQ(result.code, 1);
+    EXPECT_EQ(result.err, "ELFDecoder: WRONG_FILE_NAME: No such file or directory\n");
+    EXPECT_TRUE(result.out.starts_with("File: " + sample + "\nELF header\n"));
+    EXPECT_TRUE(contains(result.out, "\n\nFile: " + library + "\nELF header\n"));
+}
+
+TEST(App, StandardInput)
+{
+    EXPECT_EQ(run({"-"}, "text").err, "ELFDecoder: standard input: Not an ELF file\n");
+    EXPECT_EQ(runWith({"-"}, ElfBuilder()).code, 0);
+}
+
+TEST(App, EmptyFile)
+{
+    ElfBuilder builder;
+    builder.withSections = false;
+    const Result result = runWith({"-a", "-"}, builder);
+    EXPECT_EQ(result.code, 0);
+    EXPECT_TRUE(contains(result.out, "DYN (shared object)"));
+    EXPECT_TRUE(
+        result.out.ends_with("Program headers: 0\n\nSections: 0\n\nSection groups: 0\n\nSymbols: none\n\n"
+                             "Dynamic section: 0 entries\n\nRelocations: none\n\nNotes: none\n\n"
+                             "Hash tables: none\n"));
+}
+
+/// The same problem is found for symbols and for relocations, but shown once.
+TEST(App, Warnings)
+{
+    ElfBuilder builder;
+    const auto symbols =
+        builder.section({.name = ".symtab",
+                         .type = elf::section_type::symbolTable,
+                         .content = join({builder.symbol(0, 0, 0), builder.symbol(5, 0, 0)})});
+    builder.section(
+        {.name = ".rela.x",
+         .type = elf::section_type::rela,
+         .content = builder.writer().u64(1).u64(0x900000001).u64(1).u64(1).u64(0x100000001).u64(1),
+         .link = symbols});
+    const Result result = runWith({"-sr", "-"}, builder);
+    EXPECT_EQ(result.code, 1);
+    EXPECT_EQ(
+        result.err,
+        "ELFDecoder: standard input: relocations \".rela.x\": 1 of them refer to symbols that are not there\n"
+        "ELFDecoder: standard input: section \".symtab\": 1 symbols have names outside of the string "
+        "table\n");
+    EXPECT_TRUE(contains(result.out, "R_X86_64_64              <corrupt symbol 9> + 1\n"));
+    EXPECT_TRUE(contains(result.out, "R_X86_64_64              0000000000000000 <corrupt> + 1\n"));
+}
+
+/// Names from a file cannot control the terminal.
+TEST(App, HarmfulNames)
+{
+    ElfBuilder builder;
+    const auto strings = builder.section(
+        {.name = "\x1b[2J", .type = 3, .content = bytes(std::string_view("\0\x1b]0;name\0sig\n\0", 15))});
+    const auto symbols = builder.section({.name = ".sym\r",
+                                          .type = elf::section_type::symbolTable,
+                                          .content = join({builder.symbol(0, 0, 0), builder.symbol(1, 0, 0)}),
+                                          .link = strings});
+    builder.section({.name = "group\x1b",
+                     .type = elf::section_type::group,
+                     .content = builder.writer().u32(0x100001).u32(strings).u32(1000),
+                     .link = symbols,
+                     .info = 1});
+    builder.section(
+        {.name = "note\x1b",
+         .type = elf::section_type::note,
+         .content = builder.writer().u32(4).u32(4).u32(4).bytes(std::string_view("Go\x1b\0\x1b[1m", 8))});
+    builder.section({.name = "hash\x1b", .type = elf::section_type::hash, .content = bytes("12")});
+    builder.section(
+        {.name = "rel\x1b", .type = elf::section_type::relr, .content = builder.writer().u64(16), .info = 1});
+    const Result result = runWith({"-a", "-"}, builder);
+    EXPECT_EQ(result.code, 1);
+    for(const std::string& text : {result.out, result.err})
+    {
+        EXPECT_FALSE(contains(text, "\x1b"));
+        EXPECT_FALSE(contains(text, "\r"));
+    }
+    EXPECT_TRUE(contains(
+        result.out, "group\\x1b [\\x1b]0;name] COMDAT 0x100000\n        1 \\x1b[2J\n     1000 <corrupt>\n"));
+    EXPECT_TRUE(contains(result.out, "Relocations in rel\\x1b: 1 relative\n  0000000000000010\n"));
+    EXPECT_TRUE(contains(result.err, "the hash table \"hash\\x1b\" is damaged"));
+}
+
+TEST(App, Dump)
+{
+    const Result result = run({"--dump", sample});
+    EXPECT_EQ(result.code, 0);
+    EXPECT_TRUE(result.out.starts_with("[DEL]ELF[STX][SOH][SOH]........."));
+    EXPECT_FALSE(contains(result.out, "ELF header"));
+}
+
+TEST(App, CannotWrite)
+{
+    std::istringstream in;
+    FullBuffer buffer;
+    std::ostream out(&buffer);
+    std::ostringstream err;
+    EXPECT_EQ(app::run({sample}, {.in = in, .out = out, .err = err}), 1);
+    EXPECT_EQ(err.str(), "ELFDecoder: cannot write the output\n");
+}
+
+TEST(App, UnexpectedError)
+{
+    std::istringstream in;
+    FullBuffer buffer;
+    std::ostream out(&buffer);
+    out.exceptions(std::ios::badbit);
+    std::ostringstream err;
+    EXPECT_EQ(app::run({sample}, {.in = in, .out = out, .err = err}), 1);
+    EXPECT_TRUE(err.str().starts_with("ELFDecoder: "));
+}
+
+/// An executable that needs more than one line of each kind: an interpreter, a compact table, another group
+/// flag.
+TEST(App, Interpreter)
+{
+    ElfBuilder builder({elf::Class::Elf32, elf::ByteOrder::Big});
+    const auto path = builder.section({.name = ".interp", .content = bytes(std::string_view("/ld\n\0", 5))});
+    builder.segment(elf::segment_type::interpreter, path);
+    const Result result = runWith({"-l", "-"}, builder);
+    EXPECT_TRUE(result.out.ends_with("Interpreter: /ld\\x0a\n")) << result.out;
+}

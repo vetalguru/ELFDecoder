@@ -1,0 +1,132 @@
+#pragma once
+
+#include <cstdint>
+
+/// Numbers from the System V ABI and its GNU extensions that decide how a file is decoded.
+/// Numbers that only have a name to show are in names.cpp.
+namespace elf
+{
+
+namespace file_type
+{
+inline constexpr std::uint16_t relocatable = 1;
+inline constexpr std::uint16_t executable = 2;
+inline constexpr std::uint16_t sharedObject = 3;
+inline constexpr std::uint16_t core = 4;
+} // namespace file_type
+
+namespace machine
+{
+inline constexpr std::uint16_t sparc = 2;
+inline constexpr std::uint16_t i386 = 3;
+inline constexpr std::uint16_t m68k = 4;
+inline constexpr std::uint16_t mips = 8;
+inline constexpr std::uint16_t paRisc = 15;
+inline constexpr std::uint16_t sparc32Plus = 18;
+inline constexpr std::uint16_t ppc = 20;
+inline constexpr std::uint16_t ppc64 = 21;
+inline constexpr std::uint16_t s390 = 22;
+inline constexpr std::uint16_t arm = 40;
+inline constexpr std::uint16_t sh = 42;
+inline constexpr std::uint16_t sparcV9 = 43;
+inline constexpr std::uint16_t amd64 = 62;
+inline constexpr std::uint16_t arcCompact = 93;
+inline constexpr std::uint16_t aarch64 = 183;
+inline constexpr std::uint16_t arcCompact2 = 195;
+inline constexpr std::uint16_t riscV = 243;
+inline constexpr std::uint16_t loongArch = 258;
+/// Not assigned by the ABI, but it is what every Alpha system uses.
+inline constexpr std::uint16_t alpha = 0x9026;
+} // namespace machine
+
+namespace segment_type
+{
+inline constexpr std::uint32_t load = 1;
+inline constexpr std::uint32_t dynamic = 2;
+inline constexpr std::uint32_t interpreter = 3;
+inline constexpr std::uint32_t note = 4;
+} // namespace segment_type
+
+namespace section_type
+{
+inline constexpr std::uint32_t symbolTable = 2;
+inline constexpr std::uint32_t rela = 4;
+inline constexpr std::uint32_t hash = 5;
+inline constexpr std::uint32_t dynamic = 6;
+inline constexpr std::uint32_t note = 7;
+inline constexpr std::uint32_t noBits = 8;
+inline constexpr std::uint32_t rel = 9;
+inline constexpr std::uint32_t dynamicSymbols = 11;
+inline constexpr std::uint32_t group = 17;
+inline constexpr std::uint32_t extendedIndexes = 18;
+inline constexpr std::uint32_t relr = 19;
+inline constexpr std::uint32_t gnuHash = 0x6ffffff6;
+inline constexpr std::uint32_t gnuVersionDefinitions = 0x6ffffffd;
+inline constexpr std::uint32_t gnuVersionNeeds = 0x6ffffffe;
+inline constexpr std::uint32_t gnuVersions = 0x6fffffff;
+} // namespace section_type
+
+namespace section_flag
+{
+inline constexpr std::uint64_t compressed = 0x800;
+} // namespace section_flag
+
+/// Values of a section index that do not stand for a section.
+namespace section_index
+{
+inline constexpr std::uint32_t undefined = 0;
+inline constexpr std::uint32_t firstReserved = 0xff00;
+inline constexpr std::uint32_t absolute = 0xfff1;
+inline constexpr std::uint32_t common = 0xfff2;
+/// The index did not fit and is kept elsewhere.
+inline constexpr std::uint32_t extended = 0xffff;
+} // namespace section_index
+
+namespace symbol_type
+{
+inline constexpr std::uint8_t section = 3;
+} // namespace symbol_type
+
+namespace dynamic_tag
+{
+inline constexpr std::uint64_t null = 0;
+inline constexpr std::uint64_t needed = 1;
+inline constexpr std::uint64_t pltRelSize = 2;
+inline constexpr std::uint64_t hash = 4;
+inline constexpr std::uint64_t stringTable = 5;
+inline constexpr std::uint64_t symbolTable = 6;
+inline constexpr std::uint64_t rela = 7;
+inline constexpr std::uint64_t relaSize = 8;
+inline constexpr std::uint64_t stringTableSize = 10;
+inline constexpr std::uint64_t soName = 14;
+inline constexpr std::uint64_t rPath = 15;
+inline constexpr std::uint64_t rel = 17;
+inline constexpr std::uint64_t relSize = 18;
+inline constexpr std::uint64_t pltRel = 20;
+inline constexpr std::uint64_t jumpRel = 23;
+inline constexpr std::uint64_t runPath = 29;
+inline constexpr std::uint64_t flags = 30;
+inline constexpr std::uint64_t extendedIndexes = 34;
+inline constexpr std::uint64_t relrSize = 35;
+inline constexpr std::uint64_t relr = 36;
+inline constexpr std::uint64_t symbolTableSize = 39;
+inline constexpr std::uint64_t gnuHash = 0x6ffffef5;
+inline constexpr std::uint64_t config = 0x6ffffefa;
+inline constexpr std::uint64_t depAudit = 0x6ffffefb;
+inline constexpr std::uint64_t audit = 0x6ffffefc;
+inline constexpr std::uint64_t versions = 0x6ffffff0;
+inline constexpr std::uint64_t flags1 = 0x6ffffffb;
+inline constexpr std::uint64_t versionDefinitions = 0x6ffffffc;
+inline constexpr std::uint64_t versionDefinitionCount = 0x6ffffffd;
+inline constexpr std::uint64_t versionNeeds = 0x6ffffffe;
+inline constexpr std::uint64_t versionNeedCount = 0x6fffffff;
+/// For MIPS only.
+inline constexpr std::uint64_t mipsSymbolCount = 0x70000011;
+inline constexpr std::uint64_t auxiliary = 0x7ffffffd;
+inline constexpr std::uint64_t filter = 0x7fffffff;
+} // namespace dynamic_tag
+
+/// Bit of DT_FLAGS_1 that tells a position-independent executable from a shared library.
+inline constexpr std::uint64_t flags1Pie = 0x08000000;
+
+} // namespace elf

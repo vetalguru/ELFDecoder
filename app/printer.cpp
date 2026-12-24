@@ -1,0 +1,351 @@
+#include "printer.h"
+
+#include <algorithm>
+#include <array>
+#include <format>
+#include <map>
+#include <string>
+#include <string_view>
+
+#include "elfnames.h"
+#include "text.h"
+
+namespace app
+{
+
+namespace
+{
+
+using elf::ElfDecoder;
+using elf::Warnings;
+
+template <typename... Arguments>
+void line(std::ostream& out, std::format_string<Arguments...> pattern, Arguments&&... arguments)
+{
+    std::string text = std::format(pattern, std::forward<Arguments>(arguments)...);
+    // An empty last column leaves spaces.
+    text.resize(text.find_last_not_of(' ') + 1);
+    out << text << '\n';
+}
+
+/// Digits of an address.
+int addressWidth(const ElfDecoder& file)
+{
+    return file.header().fileClass == elf::Class::Elf64 ? 16 : 8;
+}
+
+/// Name with the version of a symbol: "printf@GLIBC_2.2.5", or "name@@VERSION" for the default version.
+std::string fullName(const elf::Symbol& symbol)
+{
+    std::string name = printable(symbol.name);
+    // A symbol for the version itself has the same name.
+    if(!symbol.version.empty() && symbol.version != symbol.name)
+    {
+        name += (symbol.defaultVersion ? "@@" : "@") + printable(symbol.version);
+    }
+    return name;
+}
+
+void printHeader(const ElfDecoder& file, std::ostream& out, Warnings& warnings)
+{
+    const elf::FileHeader& header = file.header();
+    std::string magic;
+    for(const std::uint8_t byte : header.identification)
+    {
+        magic += std::format("{}{:02x}", magic.empty() ? "" : " ", byte);
+    }
+    std::string type = elf::fileTypeName(header.type);
+    if(header.type == elf::file_type::sharedObject)
+    {
+        const auto entries = file.dynamicEntries(warnings);
+        const bool executable = std::ranges::any_of(entries,
+                                                    [](const elf::DynamicEntry& entry)
+                                                    {
+                                                        return entry.tag == elf::dynamic_tag::flags1 &&
+                                                               (entry.value & elf::flags1Pie) != 0;
+                                                    });
+        type = executable ? "DYN (position-independent executable)" : type;
+    }
+    const bool is64 = header.fileClass == elf::Class::Elf64;
+    const bool big = header.byteOrder == elf::ByteOrder::Big;
+
+    line(out, "ELF header");
+    line(out, "  Magic:                {}", magic);
+    line(out, "  Class:                {}", is64 ? "ELF64" : "ELF32");
+    line(out, "  Data encoding:        {}", big ? "big endian" : "little endian");
+    line(out, "  OS/ABI:               {}, version {}", elf::osAbiName(header.osAbi), header.abiVersion);
+    line(out, "  Type:                 {}", type);
+    line(out, "  Machine:              {}", elf::machineName(header.machine));
+    line(out, "  Version:              {}", header.version);
+    line(out, "  Entry point:          {:#x}", header.entry);
+    line(out, "  Flags:                {:#x}", header.flags);
+    line(out, "  Header size:          {} bytes", header.headerSize);
+    line(out, "  Program headers:      {} of {} bytes at offset {}", header.segmentCount,
+         header.segmentEntrySize, header.segmentsOffset);
+    line(out, "  Section headers:      {} of {} bytes at offset {}", header.sectionCount,
+         header.sectionEntrySize, header.sectionsOffset);
+    line(out, "  Section with names:   {}", header.sectionNamesIndex);
+}
+
+void printSegments(const ElfDecoder& file, std::ostream& out, Warnings& warnings)
+{
+    // With the "0x" in front.
+    const int width = addressWidth(file) + 2;
+    line(out, "Program headers: {}", file.segments().size());
+    if(file.segments().empty())
+    {
+        return;
+    }
+    line(out, "  {:<18} {:<10} {:<{}} {:<{}} {:<10} {:<10} {:<3} {}", "Type", "Offset", "VirtAddr", width,
+         "PhysAddr", width, "FileSize", "MemSize", "Flg", "Align");
+    for(const elf::Segment& segment : file.segments())
+    {
+        const std::string type = elf::segmentTypeName(segment.type, file.header().machine);
+        const std::string flags = elf::segmentFlags(segment.flags);
+        line(out, "  {:<18} {:#010x} {:#0{}x} {:#0{}x} {:#010x} {:#010x} {} {:#x}", type, segment.offset,
+             segment.virtualAddress, width, segment.physicalAddress, width, segment.fileSize,
+             segment.memorySize, flags, segment.alignment);
+    }
+    if(const auto interpreter = file.interpreter(warnings))
+    {
+        line(out, "Interpreter: {}", printable(*interpreter));
+    }
+}
+
+void printSections(const ElfDecoder& file, std::ostream& out, Warnings& /*warnings*/)
+{
+    const int width = addressWidth(file);
+    line(out, "Sections: {}", file.sections().size());
+    if(file.sections().empty())
+    {
+        return;
+    }
+    line(out, "  {:>5} {:<18} {:<14} {:<{}} {:<8} {:<8} {:<3} {:<4} {:>3} {:>4} {:>5}", "Nr", "Name", "Type",
+         "Address", width, "Offset", "Size", "ES", "Flg", "Lk", "Inf", "Align");
+    std::size_t index = 0;
+    for(const elf::Section& section : file.sections())
+    {
+        line(out, "  {:>5} {:<18} {:<14} {:0{}x} {:08x} {:08x} {:03x} {:<4} {:>3} {:>4} {:>5}", index++,
+             printable(section.name), elf::sectionTypeName(section.type, file.header().machine),
+             section.address, width, section.offset, section.size, section.entrySize,
+             elf::sectionFlags(section.flags), section.link, section.info, section.alignment);
+        if(const auto compression = file.compression(section))
+        {
+            line(out, "        compressed with {}, {} bytes when unpacked, alignment {}",
+                 elf::compressionName(compression->type), compression->size, compression->alignment);
+        }
+    }
+    line(out, "Flags: W write, A alloc, X execute, M merge, S strings, I info is a section, L link order, O "
+              "OS-specific\n"
+              "  processing, G group, T TLS, C compressed, E exclude, o OS-specific, p processor-specific, x "
+              "unknown");
+}
+
+void printGroups(const ElfDecoder& file, std::ostream& out, Warnings& warnings)
+{
+    const auto groups = file.sectionGroups(warnings);
+    line(out, "Section groups: {}", groups.size());
+    for(const elf::SectionGroup& group : groups)
+    {
+        constexpr std::uint32_t comdat = 1;
+        const std::uint32_t others = group.flags & ~comdat;
+        line(out, "  {} [{}]{}{}", printable(group.section), printable(group.signature),
+             (group.flags & comdat) != 0 ? " COMDAT" : "", others != 0 ? std::format(" {:#x}", others) : "");
+        for(const std::uint32_t member : group.members)
+        {
+            const bool known = member < file.sections().size();
+            line(out, "    {:>5} {}", member, known ? printable(file.sections()[member].name) : "<corrupt>");
+        }
+    }
+}
+
+void printSymbols(const ElfDecoder& file, std::ostream& out, Warnings& warnings)
+{
+    const auto tables = file.symbolTables(warnings);
+    if(tables.empty())
+    {
+        line(out, "Symbols: none");
+    }
+    const int width = addressWidth(file);
+    for(const elf::SymbolTable& table : tables)
+    {
+        line(out, "Symbols in {}: {}",
+             table.section.empty() ? "the dynamic segment" : printable(table.section), table.symbols.size());
+        line(out, "  {:>6} {:<{}} {:>6} {:<7} {:<6} {:<9} {:>5} {}", "Num", "Value", width, "Size", "Type",
+             "Bind", "Vis", "Ndx", "Name");
+        std::size_t index = 0;
+        for(const elf::Symbol& symbol : table.symbols)
+        {
+            const std::string type = elf::symbolTypeName(symbol.type, file.header().machine);
+            const std::string binding = elf::symbolBindingName(symbol.binding);
+            const std::string visibility = elf::symbolVisibilityName(symbol.visibility);
+            const std::string section = elf::symbolSectionName(symbol);
+            const std::string name = fullName(symbol);
+            const std::string other = symbol.other != 0 ? std::format(" [other: {:#x}]", symbol.other) : "";
+            line(out, "  {:>6} {:0{}x} {:>6} {:<7} {:<6} {:<9} {:>5} {}{}", index, symbol.value, width,
+                 symbol.size, type, binding, visibility, section, name, other);
+            ++index;
+        }
+    }
+}
+
+void printDynamic(const ElfDecoder& file, std::ostream& out, Warnings& warnings)
+{
+    const auto entries = file.dynamicEntries(warnings);
+    line(out, "Dynamic section: {} entries", entries.size());
+    for(const elf::DynamicEntry& entry : entries)
+    {
+        line(out, "  {:<20} {}", elf::dynamicTagName(entry.tag, file.header().machine),
+             printable(elf::dynamicValueText(entry, file.header().machine)));
+    }
+}
+
+/// The number in hexadecimal digits after its sign: "+ 10".
+std::string signedText(std::int64_t number)
+{
+    const auto bits = static_cast<std::uint64_t>(number);
+    return std::format("{} {:x}", number < 0 ? "-" : "+", number < 0 ? 0 - bits : bits);
+}
+
+std::string relocationSymbol(const elf::RelocationTable& table, const elf::Relocation& relocation, int width)
+{
+    std::string text;
+    if(const elf::Symbol* symbol = table.findSymbol(relocation))
+    {
+        const std::string name = fullName(*symbol);
+        text = std::format("{:0{}x}{}{}", symbol->value, width, name.empty() ? "" : " ", name);
+    }
+    else if(relocation.symbol != 0)
+    {
+        text = std::format("<corrupt symbol {}>", relocation.symbol);
+    }
+    if(table.kind == elf::RelocationTable::Kind::Rela)
+    {
+        text += (text.empty() ? "" : " ") + signedText(relocation.addend);
+        text += relocation.secondAddend != 0 ? " " + signedText(relocation.secondAddend) : "";
+    }
+    return text;
+}
+
+void printRelocations(const ElfDecoder& file, std::ostream& out, Warnings& warnings)
+{
+    using Kind = elf::RelocationTable::Kind;
+    const auto tables = file.relocationTables(warnings);
+    if(tables.empty())
+    {
+        line(out, "Relocations: none");
+    }
+    const int width = addressWidth(file);
+    for(const elf::RelocationTable& table : tables)
+    {
+        const bool relative = table.kind == Kind::Relr;
+        line(out, "Relocations in {}{}: {}{}", printable(table.section),
+             table.target.empty() ? "" : " for " + printable(table.target),
+             relative ? table.places.size() : table.relocations.size(), relative ? " relative" : "");
+        for(const std::uint64_t place : table.places)
+        {
+            line(out, "  {:0{}x}", place, width);
+        }
+        if(relative)
+        {
+            continue;
+        }
+        line(out, "  {:<{}} {:<{}} {:<24} {}", "Offset", width, "Info", width, "Type",
+             table.kind == Kind::Rela ? "Symbol value and name + addend" : "Symbol value and name");
+        for(const elf::Relocation& relocation : table.relocations)
+        {
+            line(out, "  {:0{}x} {:0{}x} {:<24} {}", relocation.offset, width, relocation.info, width,
+                 elf::relocationTypeName(relocation.type, file.header().machine),
+                 relocationSymbol(table, relocation, width));
+        }
+    }
+}
+
+void printNotes(const ElfDecoder& file, std::ostream& out, Warnings& warnings)
+{
+    const auto tables = file.noteTables(warnings);
+    if(tables.empty())
+    {
+        line(out, "Notes: none");
+    }
+    for(const elf::NoteTable& table : tables)
+    {
+        line(out, "Notes in {}: {}",
+             table.section.empty() ? std::format("the segment at offset {:#x}", table.offset)
+                                   : printable(table.section),
+             table.notes.size());
+        for(const elf::Note& note : table.notes)
+        {
+            line(out, "  {}, {}: {}", printable(note.owner), elf::noteTypeName(note, file.header().type),
+                 printable(elf::noteText(note, file.header())));
+        }
+    }
+}
+
+void printHashes(const ElfDecoder& file, std::ostream& out, Warnings& warnings)
+{
+    const auto tables = file.hashTables(warnings);
+    if(tables.empty())
+    {
+        line(out, "Hash tables: none");
+    }
+    for(const elf::HashTable& table : tables)
+    {
+        std::map<std::uint32_t, std::size_t> lengths;
+        std::uint64_t symbols = 0;
+        for(const std::uint32_t size : table.bucketSizes)
+        {
+            ++lengths[size];
+            symbols += size;
+        }
+        line(out, "Hash table {}{}: {} symbols in {} buckets", printable(table.section),
+             table.gnu ? " (GNU)" : "", symbols, table.bucketSizes.size());
+        for(const auto& [length, count] : lengths)
+        {
+            line(out, "  buckets with {} symbols: {}", length, count);
+        }
+    }
+}
+
+void printDump(const ElfDecoder& file, std::ostream& out, Warnings& /*warnings*/)
+{
+    const elf::Bytes content = file.content();
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): bytes are shown as characters
+    out << dumpText({reinterpret_cast<const char*>(content.data()), content.size()});
+}
+
+struct Part
+{
+    bool Options::*chosen;
+    void (*print)(const ElfDecoder&, std::ostream&, Warnings&);
+};
+
+} // namespace
+
+void print(const ElfDecoder& file, const Options& options, std::ostream& out, Warnings& warnings)
+{
+    static constexpr auto parts = std::to_array<Part>({
+        {&Options::dump, printDump},
+        {&Options::header, printHeader},
+        {&Options::segments, printSegments},
+        {&Options::sections, printSections},
+        {&Options::groups, printGroups},
+        {&Options::symbols, printSymbols},
+        {&Options::dynamic, printDynamic},
+        {&Options::relocations, printRelocations},
+        {&Options::notes, printNotes},
+        {&Options::hashes, printHashes},
+    });
+    bool first = true;
+    for(const Part& part : parts)
+    {
+        if(options.*part.chosen)
+        {
+            out << (first ? "" : "\n");
+            first = false;
+            part.print(file, out, warnings);
+        }
+    }
+}
+
+} // namespace app

@@ -1,32 +1,64 @@
-cmake_minimum_required(VERSION 3.5)
+cmake_minimum_required(VERSION 3.22)
 
-project(ELFDecoder VERSION 0.1 LANGUAGES CXX)
+project(ELFDecoder VERSION 0.2.0 DESCRIPTION "Executable and Linkable Format decoder" LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 11)
+if(PROJECT_IS_TOP_LEVEL AND NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+
+option(ELFDECODER_BUILD_TESTS "Build the tests (needs GoogleTest)" ${PROJECT_IS_TOP_LEVEL})
+option(ELFDECODER_BUILD_FUZZERS "Build the libFuzzer targets (needs clang)" OFF)
+option(ELFDECODER_WERROR "Treat compiler warnings as errors" OFF)
+option(ELFDECODER_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+option(ELFDECODER_COVERAGE "Build for coverage measurement" OFF)
+
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+include(GNUInstallDirs)
+include(cmake/commit.cmake)
 
-set(ELFDECODER_LIBRARY_DIR ${CMAKE_SOURCE_DIR}/lib)
-set(TESTS_DIR ${PROJECT_SOURCE_DIR}/tests)
+add_library(elfdecoder_options INTERFACE)
+# Members with default values may be left out of an initializer.
+target_compile_options(elfdecoder_options INTERFACE
+    -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wsign-conversion -Wold-style-cast
+    -Wnon-virtual-dtor -Woverloaded-virtual -Wcast-align -Wno-missing-field-initializers
+    $<$<BOOL:${ELFDECODER_WERROR}>:-Werror>)
+if(ELFDECODER_SANITIZE)
+    set(sanitizers -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+    target_compile_options(elfdecoder_options INTERFACE ${sanitizers})
+    target_link_options(elfdecoder_options INTERFACE ${sanitizers})
+endif()
+if(ELFDECODER_COVERAGE)
+    target_compile_options(elfdecoder_options INTERFACE --coverage -O0)
+    target_link_options(elfdecoder_options INTERFACE --coverage)
+endif()
+if(ELFDECODER_BUILD_FUZZERS)
+    target_compile_options(elfdecoder_options INTERFACE -fsanitize=fuzzer-no-link)
+    target_link_options(elfdecoder_options INTERFACE -fsanitize=fuzzer-no-link)
+endif()
 
-set(SOURCES_LIST ${CMAKE_SOURCE_DIR}/main.cpp)
+add_subdirectory(lib)
 
-include_directories(${ELFDECODER_LIBRARY_DIR}/inc)
+configure_file(app/build_version.h.in generated/build_version.h @ONLY)
+add_library(elfdecoder_app STATIC
+    app/app.cpp
+    app/options.cpp
+    app/printer.cpp
+    app/text.cpp)
+target_include_directories(elfdecoder_app PUBLIC app PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
+target_link_libraries(elfdecoder_app PUBLIC elfdecoder PRIVATE elfdecoder_options)
 
-add_executable(
-    ${PROJECT_NAME}
-    ${SOURCES_LIST}
-)
+add_executable(${PROJECT_NAME} main.cpp)
+target_link_libraries(${PROJECT_NAME} PRIVATE elfdecoder_app elfdecoder_options)
+install(TARGETS ${PROJECT_NAME})
 
-add_subdirectory(${ELFDECODER_LIBRARY_DIR})
-add_subdirectory(${TESTS_DIR})
+if(ELFDECODER_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
 
-target_link_libraries(${PROJECT_NAME} elfdecoder)
-
-message("Copy samples to build directory...")
-add_custom_command(
-    TARGET ${PROJECT_NAME} PRE_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-    ${CMAKE_SOURCE_DIR}/samples/
-    ${CMAKE_CURRENT_BINARY_DIR}/samples
-)
-message("Done")
+if(ELFDECODER_BUILD_FUZZERS)
+    add_subdirectory(fuzz)
+endif()

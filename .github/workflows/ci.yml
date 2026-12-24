@@ -1,0 +1,145 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - run: >
+          sudo apt-get update && sudo apt-get install -y
+          clang-format-18 clang-tidy-18 cppcheck libgtest-dev shellcheck yamllint
+      - run: >
+          cmake -S . -B build -DCMAKE_CXX_COMPILER=clang++-18 -DCMAKE_BUILD_TYPE=Debug
+          -DELFDECODER_BUILD_FUZZERS=ON
+      - run: tools/lint.sh build
+      - run: pipx run ruff==0.17.8 check && pipx run ruff==0.17.8 format --check
+
+  build:
+    name: ${{ matrix.compiler }} ${{ matrix.type }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [g++-13, g++-14, clang++-18]
+        type: [Debug, Release]
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - run: sudo apt-get update && sudo apt-get install -y libgtest-dev
+      - run: >
+          cmake -S . -B build -DCMAKE_CXX_COMPILER=${{ matrix.compiler }} -DCMAKE_BUILD_TYPE=${{ matrix.type }}
+          -DELFDECODER_WERROR=ON
+      - run: cmake --build build -j "$(nproc)"
+      - run: ctest --test-dir build --output-on-failure -j "$(nproc)"
+
+  sanitizers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - run: sudo apt-get update && sudo apt-get install -y libgtest-dev
+      - run: >
+          cmake -S . -B build -DCMAKE_CXX_COMPILER=clang++-18 -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          -DELFDECODER_SANITIZE=ON -DELFDECODER_BUILD_FUZZERS=ON
+      - run: cmake --build build -j "$(nproc)"
+      - run: ctest --test-dir build --output-on-failure -j "$(nproc)"
+      - name: Fuzz every target for a minute
+        run: tools/fuzz.sh build 60
+
+  coverage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - run: sudo apt-get update && sudo apt-get install -y libgtest-dev
+      - run: cmake -S . -B build -DCMAKE_CXX_COMPILER=g++-13 -DCMAKE_BUILD_TYPE=Debug -DELFDECODER_COVERAGE=ON
+      - run: cmake --build build -j "$(nproc)"
+      - run: ctest --test-dir build --output-on-failure -j "$(nproc)"
+      # Not counted: exception paths that the compiler adds, and lines that hold only a brace. No code is left out.
+      - run: >
+          pipx run gcovr==8.9 --root . --filter lib/ --filter app/ --filter main.cpp --gcov-executable gcov-13
+          --exclude-throw-branches --exclude-noncode-lines --merge-lines --print-summary
+          --fail-under-line 100 --fail-under-branch 95 build
+
+  # The decoder itself on another byte order and another word size than on a PC.
+  cross:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: big-endian s390x, triplet: s390x-linux-gnu, qemu: qemu-s390x-static }
+          - { name: 32-bit ARM, triplet: arm-linux-gnueabihf, qemu: qemu-arm-static }
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - run: sudo apt-get update && sudo apt-get install -y googletest qemu-user-static "g++-${{ matrix.triplet }}"
+      - run: >
+          cmake -S . -B build -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_CXX_COMPILER=${{ matrix.triplet }}-g++
+          -DCMAKE_C_COMPILER=${{ matrix.triplet }}-gcc -DCMAKE_CROSSCOMPILING_EMULATOR=${{ matrix.qemu }}
+          -DCMAKE_EXE_LINKER_FLAGS=-static -DELFDECODER_GTEST_SOURCE=/usr/src/googletest -DELFDECODER_WERROR=ON
+      - run: cmake --build build -j "$(nproc)"
+      - run: ctest --test-dir build --output-on-failure -j "$(nproc)"
+
+  # More than 50000 real files: the C libraries for 20 machines.
+  readelf:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - run: >
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends
+          libc6-dev-{alpha,arc,arm64,armhf,hppa,i386,loong64,m68k,mips,mips64,mips64el,mipsel}-cross
+          libc6-dev-{powerpc,ppc64,ppc64el,riscv64,s390x,sh4,sparc64,x32}-cross
+      - run: cmake -S . -B build -DELFDECODER_BUILD_TESTS=OFF && cmake --build build -j "$(nproc)"
+      - run: >
+          tests/compare_with_readelf.py build/ELFDecoder readelf --at-least 50000 /usr/*-linux-gnu*/lib
+
+  # A program with its version and commit, and a project that uses the installed library.
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - run: >
+          cmake -S . -B build -DCMAKE_EXE_LINKER_FLAGS=-static -DELFDECODER_BUILD_TESTS=OFF
+          -DCMAKE_INSTALL_PREFIX="$PWD/installed"
+      - run: cmake --build build -j "$(nproc)" --target install
+      - run: cmake -S tests/package -B build-package -DCMAKE_PREFIX_PATH="$PWD/installed" -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build-package && build-package/needed samples/simple.bin | diff - <(echo libc.so.6)
+      - name: Check the version
+        id: version
+        run: |
+          version="$(installed/bin/ELFDecoder --version)"
+          echo "$version"
+          [[ "$version" =~ ^ELFDecoder\ ([0-9.]+)\ \(([0-9a-f]{7,})\)$ ]]
+          [[ "$(git rev-parse HEAD)" == "${BASH_REMATCH[2]}"* ]]
+          echo "name=ELFDecoder-${BASH_REMATCH[1]}-${BASH_REMATCH[2]}-linux-x86_64" >>"$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ steps.version.outputs.name }}
+          path: installed/bin/ELFDecoder
+
+  # One name to require before a merge, whatever jobs there are.
+  ci-ok:
+    if: always()
+    needs: [lint, build, sanitizers, coverage, cross, readelf, package]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - run: test "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = false
