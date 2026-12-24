@@ -1,17 +1,38 @@
-cmake_minimum_required(VERSION 3.5)
+add_library(elfdecoder
+    src/dynamic.cpp
+    src/elfdecoder.cpp
+    src/groups.cpp
+    src/hash.cpp
+    src/image.cpp
+    src/names.cpp
+    src/note_names.cpp
+    src/notes.cpp
+    src/relocation_names.cpp
+    src/relocations.cpp
+    src/symbols.cpp
+    src/versions.cpp)
+add_library(elfdecoder::elfdecoder ALIAS elfdecoder)
+target_compile_features(elfdecoder PUBLIC cxx_std_20)
+target_include_directories(elfdecoder PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/inc>
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}/elfdecoder>)
+# The warnings are for this project only, not for the ones that use the library.
+target_link_libraries(elfdecoder PRIVATE $<BUILD_INTERFACE:elfdecoder_options>)
+set_target_properties(elfdecoder PROPERTIES
+    POSITION_INDEPENDENT_CODE ON
+    VERSION ${PROJECT_VERSION}
+    SOVERSION ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR})
 
-project(elfdecoder VERSION 0.1 LANGUAGES CXX)
-
-set(CMAKE_CXX_STANDARD 11)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
-set(HEADERS_LIST inc/elfdecoder.h
-                 inc/utilities.h)
-set(SOURCES_LIST src/elfdecoder.cpp)
-
-add_library(
-    ${PROJECT_NAME}
-    SHARED
-    ${SOURCES_LIST}
-    ${HEADERS_LIST}
-)
+include(CMakePackageConfigHelpers)
+set(package_dir ${CMAKE_INSTALL_LIBDIR}/cmake/elfdecoder)
+configure_package_config_file(${PROJECT_SOURCE_DIR}/cmake/elfdecoder-config.cmake.in
+    elfdecoder-config.cmake INSTALL_DESTINATION ${package_dir})
+write_basic_package_version_file(elfdecoder-config-version.cmake COMPATIBILITY SameMinorVersion)
+install(TARGETS elfdecoder EXPORT elfdecoder-targets)
+install(EXPORT elfdecoder-targets NAMESPACE elfdecoder:: DESTINATION ${package_dir})
+install(FILES inc/elfconstants.h inc/elfdecoder.h inc/elfnames.h
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/elfdecoder)
+install(FILES
+    ${CMAKE_CURRENT_BINARY_DIR}/elfdecoder-config.cmake
+    ${CMAKE_CURRENT_BINARY_DIR}/elfdecoder-config-version.cmake
+    DESTINATION ${package_dir})

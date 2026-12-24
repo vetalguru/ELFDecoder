@@ -1,0 +1,5 @@
+#pragma once
+
+#define ELFDECODER_VERSION "@PROJECT_VERSION@"
+/// Short hash of the commit, with "-dirty" if there were changes. Empty if the sources did not come from git.
+#define ELFDECODER_COMMIT "@ELFDECODER_COMMIT@"

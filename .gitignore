@@ -1,3 +1,5 @@
-BUILD
+/build*/
+/CMakeUserPresets.json
 *.user
-
+__pycache__/
+/fuzz_*-*
