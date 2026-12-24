@@ -17,7 +17,7 @@ std::optional<std::string_view> findString(Bytes table, std::uint64_t offset);
 /// Up to `size` bytes at an offset. What is outside of the data is left out.
 Bytes clip(Bytes data, std::uint64_t offset, std::uint64_t size);
 
-/// Keeps the work on a file proportional to its size.
+/// Keeps the memory for the tables of a file proportional to its size.
 ///
 /// The tables of a real file do not overlap, so together they are not longer than the file. A forged file can
 /// have thousands of headers for the same large table.

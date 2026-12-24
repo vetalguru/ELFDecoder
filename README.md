@@ -52,6 +52,9 @@ The letters are those of `readelf` where it has the same option. `-` stands for 
 The exit code is 0 if everything was decoded, 1 if a file is damaged or cannot be read, and 2 if the arguments are wrong.
 Of a damaged file everything is shown that can be found, and what is wrong is written to the standard error.
 
+The memory needed is limited by the size of a file, the length of the output is not: a forged file can have the same long
+name for each of its symbols. Run the program with a limit of time if that matters.
+
 ## What is decoded
 
 By the chapters of the System V ABI:
