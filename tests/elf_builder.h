@@ -46,10 +46,12 @@ public:
 private:
     Writer& number(std::uint64_t value, unsigned size)
     {
+        const std::size_t start = m_content.size();
+        m_content.resize(start + size);
         for(unsigned i = 0; i < size; ++i)
         {
             const unsigned position = m_layout.byteOrder == elf::ByteOrder::Big ? size - 1 - i : i;
-            m_content.push_back(static_cast<std::uint8_t>(value >> (8 * position)));
+            m_content[start + i] = static_cast<std::uint8_t>(value >> (8 * position));
         }
         return *this;
     }

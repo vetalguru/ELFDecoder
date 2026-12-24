@@ -57,7 +57,7 @@ std::vector<std::uint8_t> readFile(const std::string& path)
     const std::uintmax_t size = std::filesystem::file_size(path, problem);
     if(!problem)
     {
-        content.reserve(size);
+        content.reserve(static_cast<std::size_t>(std::min<std::uintmax_t>(size, content.max_size())));
     }
     std::array<char, 65536> buffer{};
     while(file.read(buffer.data(), buffer.size()), file.gcount() > 0)

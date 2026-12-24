@@ -30,7 +30,7 @@ set_tests_properties(program_runs PROPERTIES PASS_REGULAR_EXPRESSION "Machine: +
 # readelf must find the same in the files. Other versions of it show some things in another way.
 find_program(READELF readelf)
 find_package(Python3 COMPONENTS Interpreter)
-if(READELF AND Python3_FOUND)
+if(READELF AND Python3_FOUND AND NOT CMAKE_CROSSCOMPILING)
     execute_process(COMMAND ${READELF} --version OUTPUT_VARIABLE readelf_version ERROR_QUIET)
     if(readelf_version MATCHES "GNU readelf .* 2\\.42")
         add_test(NAME same_as_readelf

@@ -44,6 +44,7 @@ build()
     "${compile[@]}" "$work/needed.c" -o "$work/needed.o"
     "${link[@]}" -soname libneeded.so --version-script "$work/needed.map" "$work/needed.o" -o "$work/libneeded.so"
     "${compile[@]}" "$work/library.c" -o "$work/library.o"
+    # shellcheck disable=SC2016 # the dynamic loader expands $ORIGIN
     "${link[@]}" -soname "lib$name.so" --version-script "$work/library.map" --hash-style="$hash_style" \
         --build-id=0x0123456789abcdef -rpath '$ORIGIN/lib' -z now "$work/library.o" "$work/libneeded.so" -o "$name.so"
 }
