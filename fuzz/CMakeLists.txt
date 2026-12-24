@@ -1,0 +1,10 @@
+if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    message(FATAL_ERROR "Fuzzers need clang")
+endif()
+
+foreach(name content changes print)
+    add_executable(fuzz_${name} fuzz_${name}.cpp)
+    target_link_libraries(fuzz_${name} PRIVATE elfdecoder_app elfdecoder_options)
+    target_link_options(fuzz_${name} PRIVATE -fsanitize=fuzzer)
+    target_compile_definitions(fuzz_${name} PRIVATE ELFDECODER_TEST_DATA="${PROJECT_SOURCE_DIR}/tests/data")
+endforeach()

@@ -1,0 +1,56 @@
+#pragma once
+
+#include "elfdecoder.h"
+
+/// Decodes every table and reads every name, so that a wrong one is found by the sanitizers.
+inline std::size_t decodeAll(const elf::ElfDecoder& file)
+{
+    elf::Warnings warnings = file.warnings();
+    std::size_t sum = 0;
+    const auto read = [&sum](const auto& data)
+    {
+        for(const auto byte : data)
+        {
+            sum += static_cast<unsigned char>(byte);
+        }
+    };
+    for(const elf::Section& section : file.sections())
+    {
+        read(section.name);
+        sum += file.sectionContent(section).size();
+        sum += file.compression(section).has_value() ? 1U : 0U;
+    }
+    read(file.interpreter(warnings).value_or(""));
+    for(const elf::SymbolTable& table : file.symbolTables(warnings))
+    {
+        for(const elf::Symbol& symbol : table.symbols)
+        {
+            read(symbol.name);
+            read(symbol.version);
+        }
+    }
+    for(const elf::DynamicEntry& entry : file.dynamicEntries(warnings))
+    {
+        read(entry.text.value_or(""));
+    }
+    for(const elf::RelocationTable& table : file.relocationTables(warnings))
+    {
+        for(const elf::Relocation& relocation : table.relocations)
+        {
+            sum += table.findSymbol(relocation) != nullptr ? 1U : 0U;
+        }
+    }
+    for(const elf::NoteTable& table : file.noteTables(warnings))
+    {
+        for(const elf::Note& note : table.notes)
+        {
+            read(note.owner);
+            read(note.description);
+        }
+    }
+    for(const elf::SectionGroup& group : file.sectionGroups(warnings))
+    {
+        read(group.signature);
+    }
+    return sum + file.hashTables(warnings).size() + warnings.size();
+}
