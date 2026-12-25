@@ -45,6 +45,12 @@ inline constexpr std::uint32_t load = 1;
 inline constexpr std::uint32_t dynamic = 2;
 inline constexpr std::uint32_t interpreter = 3;
 inline constexpr std::uint32_t note = 4;
+inline constexpr std::uint32_t programHeaders = 6;
+inline constexpr std::uint32_t threadLocal = 7;
+inline constexpr std::uint32_t gnuEhFrame = 0x6474e550;
+inline constexpr std::uint32_t gnuStack = 0x6474e551;
+inline constexpr std::uint32_t gnuRelro = 0x6474e552;
+inline constexpr std::uint32_t gnuSframe = 0x6474e554;
 } // namespace segment_type
 
 namespace section_type
@@ -57,6 +63,9 @@ inline constexpr std::uint32_t note = 7;
 inline constexpr std::uint32_t noBits = 8;
 inline constexpr std::uint32_t rel = 9;
 inline constexpr std::uint32_t dynamicSymbols = 11;
+inline constexpr std::uint32_t initArray = 14;
+inline constexpr std::uint32_t finiArray = 15;
+inline constexpr std::uint32_t preInitArray = 16;
 inline constexpr std::uint32_t group = 17;
 inline constexpr std::uint32_t extendedIndexes = 18;
 inline constexpr std::uint32_t relr = 19;
@@ -68,8 +77,16 @@ inline constexpr std::uint32_t gnuVersions = 0x6fffffff;
 
 namespace section_flag
 {
+inline constexpr std::uint64_t alloc = 0x2;
+inline constexpr std::uint64_t threadLocal = 0x400;
 inline constexpr std::uint64_t compressed = 0x800;
 } // namespace section_flag
+
+namespace compression_type
+{
+inline constexpr std::uint32_t zlib = 1;
+inline constexpr std::uint32_t zstd = 2;
+} // namespace compression_type
 
 /// Values of a section index that do not stand for a section.
 namespace section_index
@@ -85,6 +102,7 @@ inline constexpr std::uint32_t extended = 0xffff;
 namespace symbol_type
 {
 inline constexpr std::uint8_t section = 3;
+inline constexpr std::uint8_t file = 4;
 } // namespace symbol_type
 
 namespace dynamic_tag
@@ -104,8 +122,14 @@ inline constexpr std::uint64_t rel = 17;
 inline constexpr std::uint64_t relSize = 18;
 inline constexpr std::uint64_t pltRel = 20;
 inline constexpr std::uint64_t jumpRel = 23;
+inline constexpr std::uint64_t initArray = 25;
+inline constexpr std::uint64_t finiArray = 26;
+inline constexpr std::uint64_t initArraySize = 27;
+inline constexpr std::uint64_t finiArraySize = 28;
 inline constexpr std::uint64_t runPath = 29;
 inline constexpr std::uint64_t flags = 30;
+inline constexpr std::uint64_t preInitArray = 32;
+inline constexpr std::uint64_t preInitArraySize = 33;
 inline constexpr std::uint64_t extendedIndexes = 34;
 inline constexpr std::uint64_t relrSize = 35;
 inline constexpr std::uint64_t relr = 36;

@@ -165,16 +165,19 @@ std::vector<RelocationTable> readSections(const Image& image, Warnings& warnings
 {
     SymbolReader symbols(image, warnings);
     RelocationReader reader(image, warnings);
+    std::uint32_t index = 0;
     for(const Section& section : image.sections())
     {
         RelocationTable table;
         table.section = section.name;
+        table.sectionIndex = index++;
         if(section.type == section_type::rela || section.type == section_type::rel)
         {
             table.kind = section.type == section_type::rela ? Kind::Rela : Kind::Rel;
             table.symbols = symbols.fromSection(section.link);
             const Section* target = section.info != 0 ? image.findSection(section.info) : nullptr;
             table.target = target != nullptr ? target->name : std::string_view();
+            table.targetIndex = target != nullptr ? section.info : 0;
         }
         else if(section.type == section_type::relr)
         {

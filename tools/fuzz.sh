@@ -16,6 +16,14 @@ for fuzzer in "$build"/fuzz/fuzz_*; do
     mkdir "$corpus/$name"
     if [[ "$name" == fuzz_content ]]; then
         cp tests/data/*.so tests/data/*.o "$corpus/$name"
+    elif [[ "$name" == fuzz_unpack ]]; then
+        # In front are the format, 0 or 1, and a size of 20000 bytes.
+        for file in tests/data/packed/*.zlib; do
+            { printf '\x00\x4e\x20' && cat "$file"; } >"$corpus/$name/$(basename "$file")"
+        done
+        for file in tests/data/packed/*.zst; do
+            { printf '\x01\x4e\x20' && cat "$file"; } >"$corpus/$name/$(basename "$file")"
+        done
     fi
     "$fuzzer" -max_total_time="$seconds" -max_len=16384 -timeout=5 -rss_limit_mb=2048 -print_final_stats=1 \
         -artifact_prefix="$name-" "$corpus/$name" >"$corpus/$name.log" 2>&1 &

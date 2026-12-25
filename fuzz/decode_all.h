@@ -17,8 +17,14 @@ inline std::size_t decodeAll(const elf::ElfDecoder& file)
     for(const elf::Section& section : file.sections())
     {
         read(section.name);
-        sum += file.sectionContent(section).size();
-        sum += file.compression(section).has_value() ? 1U : 0U;
+        if(const auto content = file.unpackedContent(section, warnings))
+        {
+            read(content->bytes);
+        }
+    }
+    for(const elf::Segment& segment : file.segments())
+    {
+        sum += file.sectionsOf(segment).size();
     }
     read(file.interpreter(warnings).value_or(""));
     for(const elf::SymbolTable& table : file.symbolTables(warnings))
@@ -51,6 +57,13 @@ inline std::size_t decodeAll(const elf::ElfDecoder& file)
     for(const elf::SectionGroup& group : file.sectionGroups(warnings))
     {
         read(group.signature);
+    }
+    for(const elf::FunctionArray& array : file.functionArrays(warnings))
+    {
+        for(const elf::FunctionArray::Function& function : array.functions)
+        {
+            read(function.name);
+        }
     }
     return sum + file.hashTables(warnings).size() + warnings.size();
 }

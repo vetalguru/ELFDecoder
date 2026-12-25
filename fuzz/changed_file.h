@@ -14,7 +14,7 @@ inline std::vector<std::vector<std::uint8_t>> readFiles()
     std::vector<std::filesystem::path> paths;
     for(const auto& entry : std::filesystem::directory_iterator(ELFDECODER_TEST_DATA))
     {
-        if(entry.path().extension() != ".txt")
+        if(entry.is_regular_file() && entry.path().extension() != ".txt")
         {
             paths.push_back(entry.path());
         }
