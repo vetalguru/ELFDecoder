@@ -2,10 +2,13 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <format>
 #include <map>
 #include <string>
 #include <string_view>
+#include <system_error>
+#include <vector>
 
 #include "elfnames.h"
 #include "text.h"
@@ -109,6 +112,21 @@ void printSegments(const ElfDecoder& file, std::ostream& out, Warnings& warnings
     if(const auto interpreter = file.interpreter(warnings))
     {
         line(out, "Interpreter: {}", printable(*interpreter));
+    }
+    if(file.sections().empty())
+    {
+        return;
+    }
+    line(out, "Sections in the segments:");
+    std::size_t index = 0;
+    for(const elf::Segment& segment : file.segments())
+    {
+        std::string names;
+        for(const std::uint32_t section : file.sectionsOf(segment))
+        {
+            names += " " + printable(file.sections()[section].name);
+        }
+        line(out, "  {:>3} {}{}", index++, elf::segmentTypeName(segment.type, file.header().machine), names);
     }
 }
 
@@ -307,12 +325,139 @@ void printHashes(const ElfDecoder& file, std::ostream& out, Warnings& warnings)
     }
 }
 
+std::string_view callTime(elf::FunctionArray::Kind kind)
+{
+    using Kind = elf::FunctionArray::Kind;
+    if(kind == Kind::PreInit)
+    {
+        return "before the libraries start";
+    }
+    return kind == Kind::Init ? "at the start" : "at the end, from the last one,";
+}
+
+void printFunctionArrays(const ElfDecoder& file, std::ostream& out, Warnings& warnings)
+{
+    const auto arrays = file.functionArrays(warnings);
+    if(arrays.empty())
+    {
+        line(out, "Functions called at the start and at the end: none");
+    }
+    const int width = addressWidth(file);
+    for(const elf::FunctionArray& array : arrays)
+    {
+        line(out, "Functions called {} in {}: {}", callTime(array.kind), printable(array.section),
+             array.functions.size());
+        for(const elf::FunctionArray::Function& function : array.functions)
+        {
+            line(out, "  {:0{}x}: {:0{}x} {}", function.place, width, function.address, width,
+                 printable(function.name));
+        }
+    }
+}
+
+/// The sections with a name, or the one with a number.
+std::vector<const elf::Section*> findSections(const ElfDecoder& file, const std::string& wanted)
+{
+    std::vector<const elf::Section*> result;
+    for(const elf::Section& section : file.sections())
+    {
+        if(section.name == wanted)
+        {
+            result.push_back(&section);
+        }
+    }
+    std::size_t number = 0;
+    const char* const end = wanted.data() + wanted.size();
+    const auto parsed = std::from_chars(wanted.data(), end, number);
+    if(result.empty() && parsed.ec == std::errc() && parsed.ptr == end && number < file.sections().size())
+    {
+        result.push_back(&file.sections()[number]);
+    }
+    return result;
+}
+
+/// Shows the content of the chosen sections with `show`.
+template <typename Show>
+void printContent(const ElfDecoder& file, const std::vector<std::string>& chosen, std::string_view title,
+                  std::ostream& out, Warnings& warnings, Show show)
+{
+    for(const std::string& wanted : chosen)
+    {
+        const auto sections = findSections(file, wanted);
+        if(sections.empty())
+        {
+            warnings.push_back(std::format("there is no section \"{}\"", wanted));
+        }
+        for(const elf::Section* section : sections)
+        {
+            const auto content = file.unpackedContent(*section, warnings);
+            if(!content)
+            {
+                continue;
+            }
+            line(out, "{} {}: {} bytes{}", title, printable(section->name), content->bytes.size(),
+                 content->unpacked != nullptr ? std::format(", {} in the file", section->size) : "");
+            show(*section, content->bytes);
+        }
+    }
+}
+
+void printHex(const ElfDecoder& file, const Options& options, std::ostream& out, Warnings& warnings)
+{
+    printContent(file, options.hexSections, "Content of", out, warnings,
+                 [&](const elf::Section& section, elf::Bytes bytes)
+                 {
+                     out << hexText(bytes, section.address);
+                 });
+}
+
+void printStrings(const ElfDecoder& file, const Options& options, std::ostream& out, Warnings& warnings)
+{
+    printContent(file, options.textSections, "Strings in", out, warnings,
+                 [&](const elf::Section& /*section*/, elf::Bytes bytes)
+                 {
+                     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): bytes are shown as
+                     // characters
+                     const std::string_view text(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+                     std::size_t start = 0;
+                     while(start < text.size())
+                     {
+                         const std::size_t end = std::min(text.find('\0', start), text.size());
+                         if(end != start)
+                         {
+                             line(out, "  [{:6x}] {}", start, printable(text.substr(start, end - start)));
+                         }
+                         start = end + 1;
+                     }
+                 });
+}
+
 void printDump(const ElfDecoder& file, std::ostream& out, Warnings& /*warnings*/)
 {
     const elf::Bytes content = file.content();
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): bytes are shown as characters
     out << dumpText({reinterpret_cast<const char*>(content.data()), content.size()});
 }
+
+/// Puts an empty line between the parts.
+class Separator
+{
+public:
+    explicit Separator(std::ostream& out)
+        : m_out(out)
+    {
+    }
+
+    void next()
+    {
+        m_out << (m_first ? "" : "\n");
+        m_first = false;
+    }
+
+private:
+    std::ostream& m_out;
+    bool m_first = true;
+};
 
 struct Part
 {
@@ -335,16 +480,26 @@ void print(const ElfDecoder& file, const Options& options, std::ostream& out, Wa
         {&Options::relocations, printRelocations},
         {&Options::notes, printNotes},
         {&Options::hashes, printHashes},
+        {&Options::functionArrays, printFunctionArrays},
     });
-    bool first = true;
+    Separator separator(out);
     for(const Part& part : parts)
     {
         if(options.*part.chosen)
         {
-            out << (first ? "" : "\n");
-            first = false;
+            separator.next();
             part.print(file, out, warnings);
         }
+    }
+    if(!options.hexSections.empty())
+    {
+        separator.next();
+        printHex(file, options, out, warnings);
+    }
+    if(!options.textSections.empty())
+    {
+        separator.next();
+        printStrings(file, options, out, warnings);
     }
 }
 

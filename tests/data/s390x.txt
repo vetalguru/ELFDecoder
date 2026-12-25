@@ -10,17 +10,24 @@ ELF header
   Flags:                0x0
   Header size:          64 bytes
   Program headers:      6 of 56 bytes at offset 64
-  Section headers:      21 of 64 bytes at offset 5448
+  Section headers:      21 of 64 bytes at offset 5552
   Section with names:   20
 
 Program headers: 6
   Type               Offset     VirtAddr           PhysAddr           FileSize   MemSize    Flg Align
-  LOAD               0x00000000 0x0000000000000000 0x0000000000000000 0x000006a0 0x000006a0 R-X 0x1000
-  LOAD               0x00000de8 0x0000000000001de8 0x0000000000001de8 0x00000248 0x00000288 RW- 0x1000
-  DYNAMIC            0x00000de8 0x0000000000001de8 0x0000000000001de8 0x000001d0 0x000001d0 RW- 0x8
+  LOAD               0x00000000 0x0000000000000000 0x0000000000000000 0x000006be 0x000006be R-X 0x1000
+  LOAD               0x00000dc0 0x0000000000001dc0 0x0000000000001dc0 0x000002b0 0x000002b0 RW- 0x1000
+  DYNAMIC            0x00000dc8 0x0000000000001dc8 0x0000000000001dc8 0x000001f0 0x000001f0 RW- 0x8
   NOTE               0x00000190 0x0000000000000190 0x0000000000000190 0x00000018 0x00000018 R-- 0x4
   GNU_STACK          0x00000000 0x0000000000000000 0x0000000000000000 0x00000000 0x00000000 RW- 0x10
-  GNU_RELRO          0x00000de8 0x0000000000001de8 0x0000000000001de8 0x00000218 0x00000218 R-- 0x1
+  GNU_RELRO          0x00000dc0 0x0000000000001dc0 0x0000000000001dc0 0x00000240 0x00000240 R-- 0x1
+Sections in the segments:
+    0 LOAD .note.gnu.build-id .hash .gnu.hash .dynsym .dynstr .gnu.version .gnu.version_d .gnu.version_r .rela.dyn .rela.plt .plt .text
+    1 LOAD .fini_array .dynamic .got .data
+    2 DYNAMIC .dynamic
+    3 NOTE .note.gnu.build-id
+    4 GNU_STACK
+    5 GNU_RELRO .fini_array .dynamic .got
 
 Sections: 21
      Nr Name               Type           Address          Offset   Size     ES  Flg   Lk  Inf Align
@@ -33,18 +40,18 @@ Sections: 21
       6 .gnu.version       VERSYM         0000000000000404 00000404 00000016 002 A      4    0     2
       7 .gnu.version_d     VERDEF         0000000000000420 00000420 0000005c 000 A      5    3     8
       8 .gnu.version_r     VERNEED        0000000000000480 00000480 00000030 000 A      5    1     8
-      9 .rela.dyn          RELA           00000000000004b0 000004b0 00000090 018 A      4    0     8
-     10 .rela.plt          RELA           0000000000000540 00000540 00000048 018 AI     4   14     8
-     11 .plt               PROGBITS       0000000000000588 00000588 00000080 020 AX     0    0     4
-     12 .text              PROGBITS       0000000000000610 00000610 00000090 000 AX     0    0    16
-     13 .dynamic           DYNAMIC        0000000000001de8 00000de8 000001d0 010 WA     5    0     8
-     14 .got               PROGBITS       0000000000001fb8 00000fb8 00000048 008 WA     0    0     8
-     15 .data              PROGBITS       0000000000002000 00001000 00000030 000 WA     0    0     8
-     16 .bss               NOBITS         0000000000002030 00001030 00000040 000 WA     0    0     4
-     17 .comment           PROGBITS       0000000000000000 00001030 00000027 001 MS     0    0     1
-     18 .symtab            SYMTAB         0000000000000000 00001058 00000360 018       19   27     8
-     19 .strtab            STRTAB         0000000000000000 000013b8 000000e0 000        0    0     1
-     20 .shstrtab          STRTAB         0000000000000000 00001498 000000af 000        0    0     1
+      9 .rela.dyn          RELA           00000000000004b0 000004b0 000000a8 018 A      4    0     8
+     10 .rela.plt          RELA           0000000000000558 00000558 00000048 018 AI     4   15     8
+     11 .plt               PROGBITS       00000000000005a0 000005a0 00000080 020 AX     0    0     4
+     12 .text              PROGBITS       0000000000000620 00000620 0000009e 000 AX     0    0    16
+     13 .fini_array        FINI_ARRAY     0000000000001dc0 00000dc0 00000008 008 WA     0    0     8
+     14 .dynamic           DYNAMIC        0000000000001dc8 00000dc8 000001f0 010 WA     5    0     8
+     15 .got               PROGBITS       0000000000001fb8 00000fb8 00000048 008 WA     0    0     8
+     16 .data              PROGBITS       0000000000002000 00001000 00000070 000 WA     0    0     8
+     17 .comment           PROGBITS       0000000000000000 00001070 00000027 001 MS     0    0     1
+     18 .symtab            SYMTAB         0000000000000000 00001098 00000378 018       19   28     8
+     19 .strtab            STRTAB         0000000000000000 00001410 000000e7 000        0    0     1
+     20 .shstrtab          STRTAB         0000000000000000 000014f7 000000b6 000        0    0     1
 Flags: W write, A alloc, X execute, M merge, S strings, I info is a section, L link order, O OS-specific
   processing, G group, T TLS, C compressed, E exclude, o OS-specific, p processor-specific, x unknown
 
@@ -53,17 +60,17 @@ Section groups: 0
 Symbols in .dynsym: 11
      Num Value              Size Type    Bind   Vis         Ndx Name
        0 0000000000000000      0 NOTYPE  LOCAL  DEFAULT     UND
-       1 0000000000000610      0 SECTION LOCAL  DEFAULT      12 .text
+       1 0000000000000620      0 SECTION LOCAL  DEFAULT      12 .text
        2 0000000000000000      0 NOTYPE  WEAK   DEFAULT     UND not_there
        3 0000000000000000      0 FUNC    GLOBAL DEFAULT     UND old_function@NEEDED_1.0
        4 0000000000000000      0 FUNC    GLOBAL DEFAULT     UND from_library@NEEDED_2.0
        5 0000000000000000      0 OBJECT  GLOBAL DEFAULT     ABS TEST_2.0
        6 0000000000002030     64 OBJECT  GLOBAL DEFAULT      16 zeros@@TEST_1.0
        7 0000000000000000      0 OBJECT  GLOBAL DEFAULT     ABS TEST_1.0
-       8 0000000000002010     32 OBJECT  GLOBAL DEFAULT      15 pointers@@TEST_1.0
-       9 0000000000000640     96 FUNC    GLOBAL DEFAULT      12 function@@TEST_2.0
-      10 0000000000000610     14 FUNC    GLOBAL PROTECTED    12 protected_function@@TEST_1.0
-Symbols in .symtab: 36
+       8 0000000000002010     32 OBJECT  GLOBAL DEFAULT      16 pointers@@TEST_1.0
+       9 0000000000000650     96 FUNC    GLOBAL DEFAULT      12 function@@TEST_2.0
+      10 0000000000000620     14 FUNC    GLOBAL PROTECTED    12 protected_function@@TEST_1.0
+Symbols in .symtab: 37
      Num Value              Size Type    Bind   Vis         Ndx Name
        0 0000000000000000      0 NOTYPE  LOCAL  DEFAULT     UND
        1 0000000000000190      0 SECTION LOCAL  DEFAULT       1 .note.gnu.build-id
@@ -75,37 +82,40 @@ Symbols in .symtab: 36
        7 0000000000000420      0 SECTION LOCAL  DEFAULT       7 .gnu.version_d
        8 0000000000000480      0 SECTION LOCAL  DEFAULT       8 .gnu.version_r
        9 00000000000004b0      0 SECTION LOCAL  DEFAULT       9 .rela.dyn
-      10 0000000000000540      0 SECTION LOCAL  DEFAULT      10 .rela.plt
-      11 0000000000000588      0 SECTION LOCAL  DEFAULT      11 .plt
-      12 0000000000000610      0 SECTION LOCAL  DEFAULT      12 .text
-      13 0000000000001de8      0 SECTION LOCAL  DEFAULT      13 .dynamic
-      14 0000000000001fb8      0 SECTION LOCAL  DEFAULT      14 .got
-      15 0000000000002000      0 SECTION LOCAL  DEFAULT      15 .data
-      16 0000000000002030      0 SECTION LOCAL  DEFAULT      16 .bss
+      10 0000000000000558      0 SECTION LOCAL  DEFAULT      10 .rela.plt
+      11 00000000000005a0      0 SECTION LOCAL  DEFAULT      11 .plt
+      12 0000000000000620      0 SECTION LOCAL  DEFAULT      12 .text
+      13 0000000000001dc0      0 SECTION LOCAL  DEFAULT      13 .fini_array
+      14 0000000000001dc8      0 SECTION LOCAL  DEFAULT      14 .dynamic
+      15 0000000000001fb8      0 SECTION LOCAL  DEFAULT      15 .got
+      16 0000000000002000      0 SECTION LOCAL  DEFAULT      16 .data
       17 0000000000000000      0 SECTION LOCAL  DEFAULT      17 .comment
       18 0000000000000000      0 FILE    LOCAL  DEFAULT     ABS library.c
-      19 0000000000002000     12 OBJECT  LOCAL  DEFAULT      15 numbers
-      20 0000000000000000      0 FILE    LOCAL  DEFAULT     ABS
-      21 0000000000001de8      0 OBJECT  LOCAL  DEFAULT     ABS _DYNAMIC
-      22 0000000000000630      6 FUNC    LOCAL  DEFAULT      12 function@TEST_1.0
-      23 0000000000000630      6 FUNC    LOCAL  DEFAULT      12 first_version
-      24 0000000000000620      8 FUNC    LOCAL  DEFAULT      12 hidden_function
-      25 0000000000000640     96 FUNC    LOCAL  DEFAULT      12 second_version
-      26 0000000000001fb8      0 OBJECT  LOCAL  DEFAULT     ABS _GLOBAL_OFFSET_TABLE_
-      27 0000000000002010     32 OBJECT  GLOBAL DEFAULT      15 pointers
-      28 0000000000000000      0 OBJECT  GLOBAL DEFAULT     ABS TEST_2.0
-      29 0000000000000640     96 FUNC    GLOBAL DEFAULT      12 function@@TEST_2.0
-      30 0000000000000000      0 NOTYPE  WEAK   DEFAULT     UND not_there
-      31 0000000000000000      0 FUNC    GLOBAL DEFAULT     UND old_function@NEEDED_1.0
-      32 0000000000000610     14 FUNC    GLOBAL PROTECTED    12 protected_function
-      33 0000000000002030     64 OBJECT  GLOBAL DEFAULT      16 zeros
-      34 0000000000000000      0 OBJECT  GLOBAL DEFAULT     ABS TEST_1.0
-      35 0000000000000000      0 FUNC    GLOBAL DEFAULT     UND from_library@NEEDED_2.0
+      19 0000000000002000     12 OBJECT  LOCAL  DEFAULT      16 numbers
+      20 00000000000006b0     14 FUNC    LOCAL  DEFAULT      12 at_end
+      21 0000000000000000      0 FILE    LOCAL  DEFAULT     ABS
+      22 0000000000001dc8      0 OBJECT  LOCAL  DEFAULT     ABS _DYNAMIC
+      23 0000000000000640      6 FUNC    LOCAL  DEFAULT      12 function@TEST_1.0
+      24 0000000000000640      6 FUNC    LOCAL  DEFAULT      12 first_version
+      25 0000000000000630      8 FUNC    LOCAL  DEFAULT      12 hidden_function
+      26 0000000000000650     96 FUNC    LOCAL  DEFAULT      12 second_version
+      27 0000000000001fb8      0 OBJECT  LOCAL  DEFAULT     ABS _GLOBAL_OFFSET_TABLE_
+      28 0000000000002010     32 OBJECT  GLOBAL DEFAULT      16 pointers
+      29 0000000000000000      0 OBJECT  GLOBAL DEFAULT     ABS TEST_2.0
+      30 0000000000000650     96 FUNC    GLOBAL DEFAULT      12 function@@TEST_2.0
+      31 0000000000000000      0 NOTYPE  WEAK   DEFAULT     UND not_there
+      32 0000000000000000      0 FUNC    GLOBAL DEFAULT     UND old_function@NEEDED_1.0
+      33 0000000000000620     14 FUNC    GLOBAL PROTECTED    12 protected_function
+      34 0000000000002030     64 OBJECT  GLOBAL DEFAULT      16 zeros
+      35 0000000000000000      0 OBJECT  GLOBAL DEFAULT     ABS TEST_1.0
+      36 0000000000000000      0 FUNC    GLOBAL DEFAULT     UND from_library@NEEDED_2.0
 
-Dynamic section: 25 entries
+Dynamic section: 27 entries
   NEEDED               libneeded.so
   SONAME               libs390x.so
   RUNPATH              $ORIGIN/lib
+  FINI_ARRAY           0x1dc0
+  FINI_ARRAYSZ         8 bytes
   HASH                 0x1a8
   GNU_HASH             0x228
   STRTAB               0x370
@@ -115,9 +125,9 @@ Dynamic section: 25 entries
   PLTGOT               0x1fb8
   PLTRELSZ             72 bytes
   PLTREL               RELA
-  JMPREL               0x540
+  JMPREL               0x558
   RELA                 0x4b0
-  RELASZ               144 bytes
+  RELASZ               168 bytes
   RELAENT              24 bytes
   VERDEF               0x420
   VERDEFNUM            3
@@ -126,11 +136,12 @@ Dynamic section: 25 entries
   VERNEED              0x480
   VERNEEDNUM           1
   VERSYM               0x404
-  RELACOUNT            3
+  RELACOUNT            4
   NULL                 0x0
 
-Relocations in .rela.dyn: 6
+Relocations in .rela.dyn: 7
   Offset           Info             Type                     Symbol value and name + addend
+  0000000000001dc0 000000000000000c R_390_RELATIVE           + 6b0
   0000000000002010 000000000000000c R_390_RELATIVE           + 2000
   0000000000002018 000000000000000c R_390_RELATIVE           + 2004
   0000000000002020 000000000000000c R_390_RELATIVE           + 2008
@@ -154,3 +165,6 @@ Hash table .gnu.hash (GNU): 6 symbols in 3 buckets
   buckets with 1 symbols: 1
   buckets with 2 symbols: 1
   buckets with 3 symbols: 1
+
+Functions called at the end, from the last one, in .fini_array: 1
+  0000000000001dc0: 00000000000006b0 at_end

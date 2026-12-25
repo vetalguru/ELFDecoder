@@ -11,11 +11,13 @@ include(GoogleTest)
 
 add_executable(elfdecoder_tests
     app_test.cpp
+    content_test.cpp
     files_test.cpp
     header_test.cpp
     names_test.cpp
     tables_test.cpp
-    text_test.cpp)
+    text_test.cpp
+    unpack_test.cpp)
 target_include_directories(elfdecoder_tests PRIVATE ${PROJECT_SOURCE_DIR}/lib/src)
 target_compile_definitions(elfdecoder_tests PRIVATE
     ELFDECODER_SAMPLES="${PROJECT_SOURCE_DIR}/samples"

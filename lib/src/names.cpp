@@ -387,50 +387,6 @@ std::string fileTypeName(std::uint16_t type)
     return nameOrNumber(findName(names, type), type);
 }
 
-std::string machineName(std::uint16_t machine)
-{
-    static constexpr auto names = std::to_array<Name>({
-        {0, "none"},
-        {machine::sparc, "SPARC"},
-        {machine::i386, "Intel 80386"},
-        {machine::m68k, "Motorola 68000"},
-        {machine::mips, "MIPS"},
-        {machine::paRisc, "HP PA-RISC"},
-        {machine::sparc32Plus, "SPARC 32+"},
-        {machine::ppc, "PowerPC"},
-        {machine::ppc64, "PowerPC64"},
-        {machine::s390, "IBM S/390"},
-        {machine::arm, "ARM"},
-        {machine::sh, "Hitachi SH"},
-        {machine::sparcV9, "SPARC V9"},
-        {45, "ARC"},
-        {50, "Intel IA-64"},
-        {machine::amd64, "AMD x86-64"},
-        {75, "VAX"},
-        {76, "CRIS"},
-        {83, "AVR"},
-        {87, "V850"},
-        {92, "OpenRISC"},
-        {machine::arcCompact, "ARCompact"},
-        {94, "Xtensa"},
-        {105, "MSP430"},
-        {106, "Blackfin"},
-        {113, "Nios II"},
-        {164, "Hexagon"},
-        {machine::aarch64, "AArch64"},
-        {189, "MicroBlaze"},
-        {190, "NVIDIA CUDA"},
-        {machine::arcCompact2, "ARCv2"},
-        {224, "AMD GPU"},
-        {machine::riscV, "RISC-V"},
-        {247, "Linux BPF"},
-        {252, "C-SKY"},
-        {machine::loongArch, "LoongArch"},
-        {machine::alpha, "Alpha"},
-    });
-    return nameOrNumber(findName(names, machine), machine);
-}
-
 std::string segmentTypeName(std::uint32_t type, std::uint16_t machine)
 {
     const std::string_view name = findName(machineSegmentTypes, type, machine);

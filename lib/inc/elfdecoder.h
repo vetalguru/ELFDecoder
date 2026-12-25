@@ -151,6 +151,9 @@ struct RelocationTable
     std::string_view section;
     /// Section that the relocations change, if the table names one.
     std::string_view target;
+    /// Indexes of these two sections, 0 if there is none.
+    std::uint32_t sectionIndex = 0;
+    std::uint32_t targetIndex = 0;
     Kind kind = Kind::Rela;
     std::vector<Relocation> relocations;
     std::vector<std::uint64_t> places;
@@ -194,6 +197,41 @@ struct HashTable
     std::vector<std::uint32_t> bucketSizes;
 };
 
+/// Content of a section that was unpacked, or the bytes of the file if it is not compressed.
+struct SectionContent
+{
+    Bytes bytes;
+    /// Where the unpacked bytes are. Empty if they are in the file.
+    std::shared_ptr<const std::vector<std::uint8_t>> unpacked;
+};
+
+/// Functions that are called when a program or a library starts or ends.
+struct FunctionArray
+{
+    enum class Kind : std::uint8_t
+    {
+        /// Before the libraries are initialized. Only a program can have them.
+        PreInit,
+        Init,
+        /// Called from the last one to the first one.
+        Fini,
+    };
+    struct Function
+    {
+        /// Where the pointer is: an address, or an offset in the section of a relocatable file.
+        std::uint64_t place = 0;
+        /// The pointer as it is after relocation, for a program that is loaded where it was linked to.
+        std::uint64_t address = 0;
+        /// Empty if the file does not say it.
+        std::string_view name;
+    };
+
+    /// Section with the array. For one found through the dynamic segment, the tag that points to it.
+    std::string_view section;
+    Kind kind = Kind::Init;
+    std::vector<Function> functions;
+};
+
 /// Decodes an ELF file.
 ///
 /// A file is untrusted: whatever is in it, decoding ends and stays inside of the file. What can be decoded of
@@ -229,6 +267,11 @@ public:
     [[nodiscard]] Bytes sectionContent(const Section& section) const;
     /// How the content of a section is compressed, if it is.
     [[nodiscard]] std::optional<CompressionHeader> compression(const Section& section) const;
+    /// Content of a section, unpacked if it is compressed. Nothing if it cannot be unpacked.
+    [[nodiscard]] std::optional<SectionContent> unpackedContent(const Section& section,
+                                                                Warnings& warnings) const;
+    /// Indexes of the sections that are inside of a segment.
+    [[nodiscard]] std::vector<std::uint32_t> sectionsOf(const Segment& segment) const;
 
     // The tables below are decoded at each call. Problems are appended to `warnings`.
 
@@ -240,6 +283,7 @@ public:
     [[nodiscard]] std::vector<NoteTable> noteTables(Warnings& warnings) const;
     [[nodiscard]] std::vector<SectionGroup> sectionGroups(Warnings& warnings) const;
     [[nodiscard]] std::vector<HashTable> hashTables(Warnings& warnings) const;
+    [[nodiscard]] std::vector<FunctionArray> functionArrays(Warnings& warnings) const;
 
 private:
     void reset();

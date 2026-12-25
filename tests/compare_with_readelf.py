@@ -81,6 +81,8 @@ def read_ours(lines: list[str]) -> Facts:
                         number(match[8]),
                     )
                 )
+        elif part == "Sections in the segments:":
+            facts.setdefault("Mapping", []).append(unescape(line).split()[2:])
         elif part.startswith("Sections"):
             pattern = (
                 r" +(\d+) (.*?) +(\S+) +([0-9a-f]{8,16}) ([0-9a-f]{8,}) ([0-9a-f]{8,}) ([0-9a-f]{3,}) (\w*)"
@@ -219,6 +221,8 @@ def read_theirs(lines: list[str]) -> Facts:
                 )
             elif match := re.match(r" +\[Requesting program interpreter: (.*)\]", line):
                 facts["Interpreter"] = [match[1]]
+            elif match := re.match(r"   \d\d(?: +(.*))?$", line):
+                facts.setdefault("Mapping", []).append((match[1] or "").split())
         elif part == "Section Headers:":
             pattern = (
                 r"  \[ *(\d+)\] (.*?) +(\S+) +([0-9a-f]{8}|[0-9a-f]{16}) ([0-9a-f]{6,}) ([0-9a-f]{6,}) ([0-9a-f]{2,})"
@@ -343,6 +347,7 @@ def normalize(facts: Facts) -> Facts:
         "Header": sorted(normalize_header(facts["Header"]).items()),
         "Interpreter": facts.get("Interpreter", []),
         "Segments": facts.get("Segments", []),
+        "Mapping": facts.get("Mapping", []),
         "Sections": [normalize_section(section) for section in facts.get("Sections", [])],
         "Groups": facts.get("Groups", []),
         "Symbols": facts.get("Symbols", []),

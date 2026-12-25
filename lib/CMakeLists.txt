@@ -1,16 +1,23 @@
 add_library(elfdecoder
+    src/content.cpp
     src/dynamic.cpp
     src/elfdecoder.cpp
+    src/function_arrays.cpp
     src/groups.cpp
     src/hash.cpp
     src/image.cpp
+    src/machine_names.cpp
     src/names.cpp
     src/note_names.cpp
     src/notes.cpp
     src/relocation_names.cpp
+    src/relocate.cpp
     src/relocations.cpp
     src/symbols.cpp
-    src/versions.cpp)
+    src/versions.cpp
+    src/xxhash.cpp
+    src/zlib.cpp
+    src/zstd.cpp)
 add_library(elfdecoder::elfdecoder ALIAS elfdecoder)
 target_compile_features(elfdecoder PUBLIC cxx_std_20)
 target_include_directories(elfdecoder PUBLIC
