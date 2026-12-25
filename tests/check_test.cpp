@@ -95,6 +95,15 @@ struct Library
         builder.segment(segment_type::dynamic, dynamic);
     }
 
+    /// Adds an empty section that is linked to another one.
+    void add(std::uint32_t type, std::uint32_t link)
+    {
+        ElfBuilder::SectionData section;
+        section.type = type;
+        section.link = link;
+        builder.section(section);
+    }
+
     /// Entries that every library has, but with other values for some of the tags.
     [[nodiscard]] Content
     dynamicEntries(const std::vector<std::pair<std::uint64_t, std::uint64_t>>& others) const
@@ -355,12 +364,12 @@ TEST(Check, Libraries)
         {"a file that is not an object file has a group",
          [](Library& library)
          {
-             library.builder.section({.type = section_type::group, .link = library.symbols});
+             library.add(section_type::group, library.symbols);
          }},
         {"there is more than one section of a type that may be there once",
          [](Library& library)
          {
-             library.builder.section({.type = section_type::hash, .link = library.symbols});
+             library.add(section_type::hash, library.symbols);
          }},
     };
     for(const LibraryCase& expected : cases)
@@ -409,11 +418,10 @@ TEST(Check, DebugFile)
         data.size = data.content.size();
         data.content.clear();
     }
-    ElfBuilder& builder = library.builder;
-    builder.section({.type = section_type::hash, .link = library.symbols});
-    builder.section({.type = section_type::rela, .link = library.symbols});
-    builder.section({.type = section_type::dynamic, .link = library.strings});
-    for(const std::string& problem : problems(builder.build()))
+    library.add(section_type::hash, library.symbols);
+    library.add(section_type::rela, library.symbols);
+    library.add(section_type::dynamic, library.strings);
+    for(const std::string& problem : problems(library.builder.build()))
     {
         EXPECT_EQ(problem.find("section"), std::string::npos) << problem;
     }
