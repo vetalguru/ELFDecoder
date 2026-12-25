@@ -280,6 +280,24 @@ TEST(App, FunctionArrays)
     EXPECT_TRUE(contains(result.out, "1230")) << result.out;
 }
 
+TEST(App, Check)
+{
+    const Result good = run({"-C", library});
+    EXPECT_EQ(good.code, 0);
+    EXPECT_EQ(good.out, "Rules of the System V ABI that are not followed: 0\n");
+    ElfBuilder builder;
+    builder.section({.name = "a\x1b", .alignment = 3});
+    builder.section({.name = "b", .alignment = 5});
+    const Result bad = runWith({"-C", "-"}, builder);
+    EXPECT_EQ(bad.code, 1);
+    EXPECT_EQ(
+        bad.out,
+        "Rules of the System V ABI that are not followed: 2\n"
+        "  ELF header: a program or a library has no program headers\n"
+        "  Sections: the alignment of a section is not a power of two: section 1 (a\\x1b) and 1 more\n");
+    EXPECT_EQ(bad.err, "");
+}
+
 TEST(App, CoreNotes)
 {
     ElfBuilder builder;

@@ -26,6 +26,8 @@ struct Options
     bool all = false;
     /// Show the whole content of the file as characters.
     bool dump = false;
+    /// Compare the file with the rules of the standard.
+    bool check = false;
     /// Names or numbers of sections to show as hexadecimal bytes or as strings.
     std::vector<std::string> hexSections;
     std::vector<std::string> textSections;

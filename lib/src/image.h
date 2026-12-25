@@ -57,6 +57,14 @@ public:
     [[nodiscard]] const std::vector<Section>& sections() const { return m_file.sections(); }
     [[nodiscard]] const std::vector<Segment>& segments() const { return m_file.segments(); }
     [[nodiscard]] Bytes content() const { return m_file.content(); }
+    [[nodiscard]] Bytes sectionContent(const Section& section) const
+    {
+        return m_file.sectionContent(section);
+    }
+    [[nodiscard]] std::optional<CompressionHeader> compression(const Section& section) const
+    {
+        return m_file.compression(section);
+    }
     [[nodiscard]] bool is64() const { return header().fileClass == Class::Elf64; }
 
     [[nodiscard]] ByteReader reader(Bytes data) const

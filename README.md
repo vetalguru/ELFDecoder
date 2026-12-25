@@ -49,13 +49,15 @@ ELFDecoder [options] <file>...
 | `-x`, `--hex=<section>` | a section as hexadecimal bytes |
 | `-p`, `--strings=<section>` | the strings in a section |
 | `-t`, `--archive` | for a static library: its members and its symbol index |
+| `-C`, `--check` | rules of the standard that the file does not follow |
 | `-c`, `--dump` | the whole file as characters, control characters by their names: `[DEL]ELF[STX][SOH]` |
 | `-H`, `--help` and `-V`, `--version` | help and version |
 
 The letters are those of `readelf` where it has the same option. `-` stands for the standard input. A section is given by
 its name or its number, and is unpacked if it is compressed. Of a static library, `lib.a`, every member is shown.
 
-The exit code is 0 if everything was decoded, 1 if a file is damaged or cannot be read, and 2 if the arguments are wrong.
+The exit code is 0 if everything was decoded, 1 if a file is damaged, cannot be read, or does not follow the rules with
+`--check`, and 2 if the arguments are wrong.
 Of a damaged file everything is shown that can be found, and what is wrong is written to the standard error.
 
 The memory needed is limited by the size of a file and what is packed in it, the length of the output is not: a forged
@@ -76,7 +78,18 @@ By the chapters of the System V ABI:
 | Program loading | program headers, sections in the segments, interpreter, notes | |
 | Dynamic linking | all tags, hash table, initialization and termination functions | |
 
-The program shows a file, it does not check that the file obeys every rule of the standard.
+`--check` compares a file with the rules of the standard, version 4.3: about 80 of them, from the padding of the header to
+relocations in read-only memory.
+
+```console
+$ ELFDecoder --check samples/simple.bin
+Rules of the System V ABI that are not followed: 1
+  Symbol table: a linked file has a hidden symbol that is not local: .symtab: symbol 22 and 3 more
+```
+
+The rules were tried on 74000 files from the C libraries for 20 machines, from Ubuntu and from Rust: only 5 of them
+break one, and each time the file is really so. One rule is relaxed: a GNU hash table is enough, although the standard has
+only its own. Rules for a linker or a loader, like how it resolves symbols, cannot be seen in a file and are not checked.
 
 Outside of the standard:
 

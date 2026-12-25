@@ -57,6 +57,7 @@ constexpr auto allOptions = std::to_array<Option>({
      .help = "the strings in a section, unpacked if it is compressed",
      .values = &Options::textSections},
     {'t', "archive", "for a static library: its members and its symbol index", &Options::archive},
+    {'C', "check", "rules of the standard that the file does not follow", &Options::check},
     {'c', "dump", "the whole file as characters, control characters by their names", &Options::dump},
     {'H', "help", "this help", &Options::help},
     {'V', "version", "version of the program", &Options::version},
@@ -202,8 +203,8 @@ std::string helpText()
         text += std::format("  -{}, --{:<18} {}\n", option.letter, name, option.help);
     }
     text += "\nA section is given by its name or its number.\n"
-            "\nThe exit code is 0 if everything was decoded, 1 if a file is damaged or cannot be read,\n"
-            "and 2 if the arguments are wrong.\n";
+            "\nThe exit code is 0 if everything was decoded, 1 if a file is damaged, cannot be read, or\n"
+            "does not follow the rules with --check, and 2 if the arguments are wrong.\n";
     return text;
 }
 

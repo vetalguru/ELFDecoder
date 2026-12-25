@@ -13,6 +13,7 @@ add_executable(elfdecoder_tests
     app_test.cpp
     archive_test.cpp
     attributes_test.cpp
+    check_test.cpp
     content_test.cpp
     core_test.cpp
     files_test.cpp

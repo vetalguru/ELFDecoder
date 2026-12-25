@@ -59,7 +59,9 @@ inline constexpr std::uint32_t gnuSframe = 0x6474e554;
 
 namespace section_type
 {
+inline constexpr std::uint32_t programBits = 1;
 inline constexpr std::uint32_t symbolTable = 2;
+inline constexpr std::uint32_t stringTable = 3;
 inline constexpr std::uint32_t rela = 4;
 inline constexpr std::uint32_t hash = 5;
 inline constexpr std::uint32_t dynamic = 6;
@@ -81,7 +83,13 @@ inline constexpr std::uint32_t gnuVersions = 0x6fffffff;
 
 namespace section_flag
 {
+inline constexpr std::uint64_t write = 0x1;
 inline constexpr std::uint64_t alloc = 0x2;
+inline constexpr std::uint64_t code = 0x4;
+inline constexpr std::uint64_t merge = 0x10;
+inline constexpr std::uint64_t strings = 0x20;
+inline constexpr std::uint64_t infoLink = 0x40;
+inline constexpr std::uint64_t group = 0x200;
 inline constexpr std::uint64_t threadLocal = 0x400;
 inline constexpr std::uint64_t compressed = 0x800;
 } // namespace section_flag
@@ -107,7 +115,14 @@ namespace symbol_type
 {
 inline constexpr std::uint8_t section = 3;
 inline constexpr std::uint8_t file = 4;
+inline constexpr std::uint8_t threadLocal = 6;
 } // namespace symbol_type
+
+namespace symbol_binding
+{
+inline constexpr std::uint8_t local = 0;
+inline constexpr std::uint8_t weak = 2;
+} // namespace symbol_binding
 
 namespace dynamic_tag
 {
@@ -119,12 +134,18 @@ inline constexpr std::uint64_t stringTable = 5;
 inline constexpr std::uint64_t symbolTable = 6;
 inline constexpr std::uint64_t rela = 7;
 inline constexpr std::uint64_t relaSize = 8;
+inline constexpr std::uint64_t relaEntrySize = 9;
 inline constexpr std::uint64_t stringTableSize = 10;
+inline constexpr std::uint64_t symbolEntrySize = 11;
+inline constexpr std::uint64_t init = 12;
+inline constexpr std::uint64_t fini = 13;
 inline constexpr std::uint64_t soName = 14;
 inline constexpr std::uint64_t rPath = 15;
 inline constexpr std::uint64_t rel = 17;
 inline constexpr std::uint64_t relSize = 18;
+inline constexpr std::uint64_t relEntrySize = 19;
 inline constexpr std::uint64_t pltRel = 20;
+inline constexpr std::uint64_t textRel = 22;
 inline constexpr std::uint64_t jumpRel = 23;
 inline constexpr std::uint64_t initArray = 25;
 inline constexpr std::uint64_t finiArray = 26;
@@ -137,6 +158,7 @@ inline constexpr std::uint64_t preInitArraySize = 33;
 inline constexpr std::uint64_t extendedIndexes = 34;
 inline constexpr std::uint64_t relrSize = 35;
 inline constexpr std::uint64_t relr = 36;
+inline constexpr std::uint64_t relrEntrySize = 37;
 inline constexpr std::uint64_t symbolTableSize = 39;
 inline constexpr std::uint64_t gnuHash = 0x6ffffef5;
 inline constexpr std::uint64_t config = 0x6ffffefa;

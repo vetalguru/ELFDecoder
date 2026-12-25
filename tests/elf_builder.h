@@ -73,7 +73,7 @@ public:
     explicit ElfBuilder(Layout layout = {})
         : m_layout(layout)
     {
-        section({.type = 0});
+        section({.type = 0, .alignment = 0});
     }
 
     struct SectionData
@@ -102,9 +102,11 @@ public:
     }
 
     /// Adds a segment with the content of a section.
-    void segment(std::uint32_t segmentType, std::uint32_t sectionIndex, std::uint64_t alignment = 1)
+    void segment(std::uint32_t segmentType, std::uint32_t sectionIndex, std::uint64_t alignment = 1,
+                 std::uint32_t flags = 4)
     {
-        m_segments.push_back({.type = segmentType, .section = sectionIndex, .alignment = alignment});
+        m_segments.push_back(
+            {.type = segmentType, .section = sectionIndex, .alignment = alignment, .flags = flags});
     }
 
     /// Entry of a symbol table.
@@ -166,6 +168,10 @@ public:
             data.insert(data.end(), section.content.begin(), section.content.end());
             position += section.content.size();
         }
+        // The section headers start at an aligned offset.
+        const Content padding((8 - position % 8) % 8);
+        data.insert(data.end(), padding.begin(), padding.end());
+        position += padding.size();
 
         const std::size_t namesIndex = withSectionNames ? sections.size() - 1 : 0;
         Writer file = writer();
@@ -187,7 +193,7 @@ public:
             file.u32(segment.type);
             if(m_layout.is64())
             {
-                file.u32(4);
+                file.u32(segment.flags);
             }
             file.word(offsets[segment.section])
                 .word(section.address)
@@ -196,7 +202,7 @@ public:
                 .word(size);
             if(!m_layout.is64())
             {
-                file.u32(4);
+                file.u32(segment.flags);
             }
             file.word(segment.alignment);
         }
@@ -212,7 +218,7 @@ public:
                     .u32(section.type)
                     .word(section.flags)
                     .word(section.address)
-                    .word(offsets[i]);
+                    .word(i == 0 ? 0 : offsets[i]);
                 header.word(section.size != 0 ? section.size : section.content.size()).u32(section.link);
                 header.u32(section.info).word(section.alignment).word(section.entrySize);
                 const Content content = header;
@@ -241,6 +247,7 @@ private:
         std::uint32_t type = 0;
         std::uint32_t section = 0;
         std::uint64_t alignment = 1;
+        std::uint32_t flags = 4;
     };
 
     Layout m_layout;

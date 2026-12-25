@@ -1,5 +1,6 @@
 #pragma once
 
+#include "elfcheck.h"
 #include "elfdecoder.h"
 
 /// Decodes every table and reads every name, so that a wrong one is found by the sanitizers.
@@ -72,6 +73,10 @@ inline std::size_t decodeAll(const elf::ElfDecoder& file)
         {
             read(attribute.text.value_or(""));
         }
+    }
+    for(const elf::Violation& violation : checkFile(file, warnings))
+    {
+        read(violation.place);
     }
     return sum + file.hashTables(warnings).size() + warnings.size();
 }
