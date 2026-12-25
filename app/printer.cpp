@@ -10,6 +10,7 @@
 #include <system_error>
 #include <vector>
 
+#include "elfcheck.h"
 #include "elfnames.h"
 #include "text.h"
 
@@ -386,6 +387,21 @@ void printAttributes(const ElfDecoder& file, std::ostream& out, Warnings& warnin
     }
 }
 
+/// Returns whether the file follows all rules.
+bool printViolations(const ElfDecoder& file, std::ostream& out, Warnings& warnings)
+{
+    const auto violations = elf::checkFile(file, warnings);
+    line(out, "Rules of the System V ABI that are not followed: {}", violations.size());
+    for(const elf::Violation& violation : violations)
+    {
+        const std::string others =
+            violation.count > 1 ? std::format(" and {} more", violation.count - 1) : "";
+        line(out, "  {}: {}{}{}{}", violation.chapter, violation.problem, violation.place.empty() ? "" : ": ",
+             printable(violation.place), others);
+    }
+    return violations.empty();
+}
+
 /// The sections with a name, or the one with a number.
 std::vector<const elf::Section*> findSections(const ElfDecoder& file, const std::string& wanted)
 {
@@ -515,7 +531,7 @@ constexpr auto parts = std::to_array<Part>({
 
 bool showsParts(const Options& options)
 {
-    return !options.hexSections.empty() || !options.textSections.empty() ||
+    return options.check || !options.hexSections.empty() || !options.textSections.empty() ||
            std::ranges::any_of(parts,
                                [&](const Part& part)
                                {
@@ -545,7 +561,7 @@ void printArchive(const elf::Archive& archive, std::ostream& out)
     }
 }
 
-void print(const ElfDecoder& file, const Options& options, std::ostream& out, Warnings& warnings)
+bool print(const ElfDecoder& file, const Options& options, std::ostream& out, Warnings& warnings)
 {
     Separator separator(out);
     for(const Part& part : parts)
@@ -566,6 +582,12 @@ void print(const ElfDecoder& file, const Options& options, std::ostream& out, Wa
         separator.next();
         printStrings(file, options, out, warnings);
     }
+    if(!options.check)
+    {
+        return true;
+    }
+    separator.next();
+    return printViolations(file, out, warnings);
 }
 
 } // namespace app

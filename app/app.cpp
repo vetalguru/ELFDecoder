@@ -95,7 +95,7 @@ private:
             showName(name);
         }
         elf::Warnings warnings = file.warnings();
-        print(file, m_options, m_streams.out, warnings);
+        m_complete = print(file, m_options, m_streams.out, warnings) && m_complete;
         // The same table can be needed for several parts.
         std::ranges::sort(warnings);
         const auto repeated = std::ranges::unique(warnings);

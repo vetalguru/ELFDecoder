@@ -7,6 +7,7 @@
 - `--init` shows the functions that are called at the start and at the end, with their names.
 - `--segments` shows which sections are in each segment.
 - `--attributes` shows build attributes: ARM, AArch64, RISC-V, ARC, C6000, MSP430, GNU, and the tables of MIPS.
+- `--check` compares a file with the rules of the standard.
 - Static libraries are decoded member by member. `--archive` lists the members and the symbol index.
 - Notes in core dumps: process, threads with their registers, signal, auxiliary vector, mapped files.
 - Meaning of the processor flags in the ELF header.

@@ -14,7 +14,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
     file.parse(changedFile({data, size}));
     std::ostringstream out;
     elf::Warnings warnings;
-    app::print(file, app::parseOptions({"--all", "-"}), out, warnings);
+    app::print(file, app::parseOptions({"--all", "--check", "-"}), out, warnings);
     const std::string text = out.str();
     const bool safe = std::ranges::none_of(text,
                                            [](char character)
