@@ -528,10 +528,12 @@ TEST_P(AllLayouts, StringsInTwoSegments)
                                                                      {dynamic_tag::needed, 1},
                                                                      {dynamic_tag::null, 0}})}));
         Warnings warnings;
-        return decode(builder).dynamicEntries(warnings).at(2).text;
+        const ElfDecoder file = decode(builder);
+        // The text belongs to the file.
+        return std::string(file.dynamicEntries(warnings).at(2).text.value_or("none"));
     };
     EXPECT_EQ(needed(0x1004), "libc.so");
-    EXPECT_EQ(needed(0x2000), std::nullopt);
+    EXPECT_EQ(needed(0x2000), "none");
 }
 
 TEST_P(AllLayouts, NoSymbolsWithoutSections)
