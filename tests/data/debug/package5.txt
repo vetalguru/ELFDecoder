@@ -1,0 +1,729 @@
+Debug information: 5 units
+Unit in .debug_info.dwo at 0x0: DWARF 5, split_type, 55 bytes, addresses of 8, abbreviations at 0x0, signature 0xb589243a2e828473
+  <0x18> type_unit
+      language: C_plus_plus_14
+      comp_dir: "/work"
+      dwo_name: "types5.dwo"
+      stmt_list: 0x0
+    <0x21> enumeration_type
+        type: <0x32> unsigned char
+        enum_class: yes
+        name: "Color"
+        byte_size: 1
+        decl_file: 1 ./shapes.h
+        decl_line: 4
+      <0x2a> enumerator
+          name: "Red"
+          const_value: 0
+      <0x2d> enumerator
+          name: "Green"
+          const_value: 200
+    <0x32> base_type
+        name: "unsigned char"
+        encoding: unsigned_char
+        byte_size: 1
+Unit in .debug_info.dwo at 0x37: DWARF 5, split_type, 143 bytes, addresses of 8, abbreviations at 0x0, signature 0x75f9813d39c7e336
+  <0x4f> type_unit
+      language: C_plus_plus_14
+      comp_dir: "/work"
+      dwo_name: "types5.dwo"
+      stmt_list: 0x0
+    <0x58> namespace
+        name: "shapes"
+      <0x5a> structure_type
+          containing_type: <0xa4>
+          calling_convention: pass_by_reference
+          name: "Box<int, 4>"
+          byte_size: 16
+          decl_file: 0 program.cpp
+          decl_line: 9
+        <0x64> template_type_parameter
+            type: <0xae> int
+            name: "Type"
+        <0x6a> template_value_parameter
+            type: <0xae> int
+            name: "Edges"
+            default_value: yes
+            const_value: 4
+        <0x71> inheritance
+            type: <0xa4>
+            data_member_location: 0
+        <0x77> member
+            name: "m_side"
+            type: <0xae> int
+            decl_file: 0 program.cpp
+            decl_line: 15
+            data_member_location: 12
+            accessibility: private
+        <0x81> subprogram
+            name: "Box"
+            decl_file: 0 program.cpp
+            decl_line: 11
+            declaration: yes
+            external: yes
+            explicit: yes
+          <0x85> formal_parameter
+              type: <0xb2>
+              artificial: yes
+          <0x8a> formal_parameter
+              type: <0xae> int
+        <0x90> subprogram
+            linkage_name: "_ZNK6shapes3BoxIiLi4EE4areaEv"
+            name: "area"
+            decl_file: 0 program.cpp
+            decl_line: 12
+            type: <0xb7> long
+            virtuality: virtual
+            vtable_elem_location: (constu: 0)
+            declaration: yes
+            external: yes
+          <0x9d> formal_parameter
+              type: <0xbb>
+              artificial: yes
+      <0xa4> structure_type
+          declaration: yes
+          signature: signature 0xf689292e59bf8f5c
+    <0xae> base_type
+        name: "int"
+        encoding: signed
+        byte_size: 4
+    <0xb2> pointer_type
+        type: <0x5a> Box<int, 4>
+    <0xb7> base_type
+        name: "long"
+        encoding: signed
+        byte_size: 8
+    <0xbb> pointer_type
+        type: <0xc0>
+    <0xc0> const_type
+        type: <0x5a> Box<int, 4>
+Unit in .debug_info.dwo at 0xc6: DWARF 5, split_type, 122 bytes, addresses of 8, abbreviations at 0x0, signature 0xf689292e59bf8f5c
+  <0xde> type_unit
+      language: C_plus_plus_14
+      comp_dir: "/work"
+      dwo_name: "types5.dwo"
+      stmt_list: 0x0
+    <0xe7> namespace
+        name: "shapes"
+      <0xe9> structure_type
+          containing_type: <0xe9> Shape
+          calling_convention: pass_by_reference
+          name: "Shape"
+          byte_size: 16
+          decl_file: 0 program.cpp
+          decl_line: 4
+        <0xf3> member
+            name: "_vptr$Shape"
+            type: <0x119>
+            data_member_location: 0
+            artificial: yes
+        <0xfa> member
+            name: "flags"
+            type: <0x12d> unsigned int
+            decl_file: 0 program.cpp
+            decl_line: 7
+            bit_size: 3
+            data_bit_offset: 64
+        <0x104> subprogram
+            linkage_name: "_ZNK6shapes5Shape4areaEv"
+            name: "area"
+            decl_file: 0 program.cpp
+            decl_line: 6
+            type: <0x131> long
+            virtuality: pure_virtual
+            vtable_elem_location: (constu: 0)
+            declaration: yes
+            external: yes
+          <0x111> formal_parameter
+              type: <0x135>
+              artificial: yes
+    <0x119> pointer_type
+        type: <0x11e> __vtbl_ptr_type
+    <0x11e> pointer_type
+        type: <0x124>
+        name: "__vtbl_ptr_type"
+    <0x124> subroutine_type
+        type: <0x129> int
+    <0x129> base_type
+        name: "int"
+        encoding: signed
+        byte_size: 4
+    <0x12d> base_type
+        name: "unsigned int"
+        encoding: unsigned
+        byte_size: 4
+    <0x131> base_type
+        name: "long"
+        encoding: signed
+        byte_size: 8
+    <0x135> pointer_type
+        type: <0x13a>
+    <0x13a> const_type
+        type: <0xe9> Shape
+Unit in .debug_info.dwo at 0x140: DWARF 5, split_type, 143 bytes, addresses of 8, abbreviations at 0x0, signature 0x3e61ef73db8c8707
+  <0x158> type_unit
+      language: C_plus_plus_14
+      comp_dir: "/work"
+      dwo_name: "types5.dwo"
+      stmt_list: 0x0
+    <0x161> namespace
+        name: "shapes"
+      <0x163> structure_type
+          containing_type: <0x1ad>
+          calling_convention: pass_by_reference
+          name: "Box<long, 5>"
+          byte_size: 24
+          decl_file: 0 program.cpp
+          decl_line: 9
+        <0x16d> template_type_parameter
+            type: <0x1b7> long
+            name: "Type"
+        <0x173> template_value_parameter
+            type: <0x1bb> int
+            name: "Edges"
+            const_value: 5
+        <0x17a> inheritance
+            type: <0x1ad>
+            data_member_location: 0
+        <0x180> member
+            name: "m_side"
+            type: <0x1b7> long
+            decl_file: 0 program.cpp
+            decl_line: 15
+            data_member_location: 16
+            accessibility: private
+        <0x18a> subprogram
+            name: "Box"
+            decl_file: 0 program.cpp
+            decl_line: 11
+            declaration: yes
+            external: yes
+            explicit: yes
+          <0x18e> formal_parameter
+              type: <0x1bf>
+              artificial: yes
+          <0x193> formal_parameter
+              type: <0x1b7> long
+        <0x199> subprogram
+            linkage_name: "_ZNK6shapes3BoxIlLi5EE4areaEv"
+            name: "area"
+            decl_file: 0 program.cpp
+            decl_line: 12
+            type: <0x1b7> long
+            virtuality: virtual
+            vtable_elem_location: (constu: 0)
+            declaration: yes
+            external: yes
+          <0x1a6> formal_parameter
+              type: <0x1c4>
+              artificial: yes
+      <0x1ad> structure_type
+          declaration: yes
+          signature: signature 0xf689292e59bf8f5c
+    <0x1b7> base_type
+        name: "long"
+        encoding: signed
+        byte_size: 8
+    <0x1bb> base_type
+        name: "int"
+        encoding: signed
+        byte_size: 4
+    <0x1bf> pointer_type
+        type: <0x163> Box<long, 5>
+    <0x1c4> pointer_type
+        type: <0x1c9>
+    <0x1c9> const_type
+        type: <0x163> Box<long, 5>
+Unit in .debug_info.dwo at 0x1cf: DWARF 5, split_compile, 740 bytes, addresses of 8, abbreviations at 0x0, signature 0xecadcad5e34a87f9
+  <0x1e3> compile_unit
+      producer: "Ubuntu clang version 18.1.3 (1ubuntu1)"
+      language: C_plus_plus_14
+      name: "program.cpp"
+      dwo_name: "types5.dwo"
+    <0x1e9> variable
+        name: "half"
+        type: <0x1fa>
+        decl_file: 0
+        decl_line: 20
+        const_value: 4602678819172646912
+    <0x1fa> const_type
+        type: <0x1ff> double
+    <0x1ff> base_type
+        name: "double"
+        encoding: float
+        byte_size: 8
+    <0x203> variable
+        type: <0x20d>
+        decl_file: 0
+        decl_line: 41
+        location: (addrx: index 0)
+    <0x20d> array_type
+        type: <0x219>
+      <0x212> subrange_type
+          type: <0x222> __ARRAY_SIZE_TYPE__
+          count: 6
+    <0x219> const_type
+        type: <0x21e> char
+    <0x21e> base_type
+        name: "char"
+        encoding: signed_char
+        byte_size: 1
+    <0x222> base_type
+        name: "__ARRAY_SIZE_TYPE__"
+        byte_size: 8
+        encoding: unsigned
+    <0x226> variable
+        name: "count"
+        type: <0x233> int
+        decl_file: 0
+        decl_line: 19
+        location: (GNU_const_index: index 1; GNU_push_tls_address)
+        linkage_name: "_ZL5count"
+    <0x233> base_type
+        name: "int"
+        encoding: signed
+        byte_size: 4
+    <0x237> enumeration_type
+        declaration: yes
+        signature: signature 0xb589243a2e828473
+    <0x240> subprogram
+        low_pc: address 2 in another file
+        high_pc: 0x9
+        frame_base: (reg7 (rsp))
+        call_all_calls: yes
+        linkage_name: "_Z6scaledd"
+        name: "scaled"
+        decl_file: 0
+        decl_line: 21
+        type: <0x1ff> double
+        external: yes
+      <0x250> formal_parameter
+          location: 0x38
+          name: "value"
+          decl_file: 0
+          decl_line: 21
+          type: <0x1ff> double
+    <0x25a> subprogram
+        ranges: 0x30
+        frame_base: (reg7 (rsp))
+        call_all_calls: yes
+        abstract_origin: <0x366> sum
+      <0x262> formal_parameter
+          location: 0x48
+          abstract_origin: <0x36f> number
+      <0x268> formal_parameter
+          location: 0x67
+          abstract_origin: <0x377> name
+      <0x26e> variable
+          location: 0x76
+          abstract_origin: <0x37f> result
+      <0x274> lexical_block
+          ranges: 0x37
+        <0x276> variable
+            location: 0x96
+            abstract_origin: <0x388> i
+        <0x27c> lexical_block
+            ranges: 0x3e
+          <0x27e> variable
+              location: 0xa6
+              abstract_origin: <0x391> square
+      <0x286> call_site
+          call_origin: <0x29c> printed
+          call_return_pc: address 3 in another file
+        <0x28c> call_site_parameter
+            location: (reg4 (rsi))
+            call_value: (breg3 (rbx): 0)
+        <0x292> call_site_parameter
+            location: (reg5 (rdi))
+            call_value: (fbreg: 0; deref_size: 8)
+    <0x29c> subprogram
+        name: "printed"
+        decl_file: 0
+        decl_line: 18
+        type: <0x233> int
+        declaration: yes
+        external: yes
+      <0x2a4> formal_parameter
+          type: <0x2ab>
+      <0x2a9> unspecified_parameters
+    <0x2ab> pointer_type
+        type: <0x219>
+    <0x2b0> namespace
+        name: "shapes"
+      <0x2b2> structure_type
+          declaration: yes
+          signature: signature 0x75f9813d39c7e336
+        <0x2bb> subprogram
+            name: "Box"
+            decl_file: 0
+            decl_line: 11
+            declaration: yes
+            external: yes
+            explicit: yes
+          <0x2bf> formal_parameter
+              type: <0x31c>
+              artificial: yes
+          <0x2c4> formal_parameter
+              type: <0x233> int
+        <0x2ca> subprogram
+            linkage_name: "_ZNK6shapes3BoxIiLi4EE4areaEv"
+            name: "area"
+            decl_file: 0
+            decl_line: 12
+            type: <0x344> long
+            virtuality: virtual
+            vtable_elem_location: (constu: 0)
+            declaration: yes
+            external: yes
+            containing_type: <0x2b2>
+          <0x2db> formal_parameter
+              type: <0x44e>
+              artificial: yes
+      <0x2e2> structure_type
+          declaration: yes
+          signature: signature 0x3e61ef73db8c8707
+        <0x2eb> subprogram
+            name: "Box"
+            decl_file: 0
+            decl_line: 11
+            declaration: yes
+            external: yes
+            explicit: yes
+          <0x2ef> formal_parameter
+              type: <0x33f>
+              artificial: yes
+          <0x2f4> formal_parameter
+              type: <0x344> long
+        <0x2fa> subprogram
+            linkage_name: "_ZNK6shapes3BoxIlLi5EE4areaEv"
+            name: "area"
+            decl_file: 0
+            decl_line: 12
+            type: <0x344> long
+            virtuality: virtual
+            vtable_elem_location: (constu: 0)
+            declaration: yes
+            external: yes
+            containing_type: <0x2e2>
+          <0x30b> formal_parameter
+              type: <0x471>
+              artificial: yes
+      <0x312> structure_type
+          declaration: yes
+          signature: signature 0xf689292e59bf8f5c
+    <0x31c> pointer_type
+        type: <0x2b2>
+    <0x321> subprogram
+        linkage_name: "_ZN6shapes3BoxIiLi4EEC2Ei"
+        specification: <0x2bb> Box
+        inline: inlined
+        object_pointer: <0x32b> this
+      <0x32b> formal_parameter
+          name: "this"
+          type: <0x33a>
+          artificial: yes
+      <0x331> formal_parameter
+          name: "side"
+          decl_file: 0
+          decl_line: 11
+          type: <0x233> int
+    <0x33a> pointer_type
+        type: <0x2b2>
+    <0x33f> pointer_type
+        type: <0x2e2>
+    <0x344> base_type
+        name: "long"
+        encoding: signed
+        byte_size: 8
+    <0x348> subprogram
+        linkage_name: "_ZN6shapes3BoxIlLi5EEC2El"
+        specification: <0x2eb> Box
+        inline: inlined
+        object_pointer: <0x352> this
+      <0x352> formal_parameter
+          name: "this"
+          type: <0x361>
+          artificial: yes
+      <0x358> formal_parameter
+          name: "side"
+          decl_file: 0
+          decl_line: 11
+          type: <0x344> long
+    <0x361> pointer_type
+        type: <0x2e2>
+    <0x366> subprogram
+        linkage_name: "_Z3sumiPKc"
+        name: "sum"
+        decl_file: 0
+        decl_line: 22
+        type: <0x233> int
+        external: yes
+        inline: inlined
+      <0x36f> formal_parameter
+          name: "number"
+          decl_file: 0
+          decl_line: 22
+          type: <0x233> int
+      <0x377> formal_parameter
+          name: "name"
+          decl_file: 0
+          decl_line: 22
+          type: <0x2ab>
+      <0x37f> variable
+          name: "result"
+          decl_file: 0
+          decl_line: 24
+          type: <0x233> int
+      <0x387> lexical_block
+        <0x388> variable
+            name: "i"
+            decl_file: 0
+            decl_line: 25
+            type: <0x233> int
+        <0x390> lexical_block
+          <0x391> variable
+              name: "square"
+              decl_file: 0
+              decl_line: 29
+              type: <0x39c>
+    <0x39c> const_type
+        type: <0x233> int
+    <0x3a1> subprogram
+        ranges: 0x45
+        frame_base: (reg7 (rsp))
+        call_all_calls: yes
+        linkage_name: "_Z5areasiRK5Color"
+        name: "areas"
+        decl_file: 0
+        decl_line: 36
+        type: <0x344> long
+        external: yes
+      <0x3ad> formal_parameter
+          location: 0xaf
+          name: "side"
+          decl_file: 0
+          decl_line: 36
+          type: <0x233> int
+      <0x3b6> formal_parameter
+          location: 0xca
+          name: "color"
+          decl_file: 0
+          decl_line: 36
+          type: <0x494>
+      <0x3bf> variable
+          location: (fbreg: 16)
+          name: "box"
+          decl_file: 0
+          decl_line: 38
+          type: <0x453>
+      <0x3ca> variable
+          location: (fbreg: 32)
+          name: "other"
+          decl_file: 0
+          decl_line: 39
+          type: <0x476>
+      <0x3d5> variable
+          location: 0xe5
+          name: "shape"
+          decl_file: 0
+          decl_line: 40
+          type: <0x49e>
+      <0x3de> inlined_subroutine
+          abstract_origin: <0x321>
+          ranges: 0x4d
+          call_file: 0
+          call_line: 38
+          call_column: 28
+        <0x3e7> formal_parameter
+            location: (fbreg: 16; stack_value)
+            abstract_origin: <0x32b> this
+        <0x3f0> formal_parameter
+            location: (reg3 (rbx))
+            abstract_origin: <0x331> side
+      <0x3f8> inlined_subroutine
+          abstract_origin: <0x348>
+          ranges: 0x55
+          call_file: 0
+          call_line: 39
+          call_column: 32
+        <0x401> formal_parameter
+            location: (fbreg: 32; stack_value)
+            abstract_origin: <0x352> this
+        <0x40a> formal_parameter
+            location: (reg2 (rcx))
+            abstract_origin: <0x358> side
+      <0x412> inlined_subroutine
+          abstract_origin: <0x366> sum
+          ranges: 0x5d
+          call_file: 0
+          call_line: 41
+          call_column: 52
+        <0x41b> formal_parameter
+            location: (reg3 (rbx))
+            abstract_origin: <0x36f> number
+        <0x422> variable
+            location: 0xef
+            abstract_origin: <0x37f> result
+        <0x428> lexical_block
+            ranges: 0x65
+          <0x42a> variable
+              location: (reg6 (rbp))
+              abstract_origin: <0x388> i
+          <0x431> lexical_block
+              ranges: 0x6d
+            <0x433> variable
+                location: 0x107
+                abstract_origin: <0x391> square
+      <0x43c> call_site
+          call_target: (reg0 (rax))
+          call_return_pc: address 4 in another file
+      <0x440> call_site
+          call_origin: <0x29c> printed
+          call_return_pc: address 5 in another file
+        <0x446> call_site_parameter
+            location: (reg4 (rsi))
+            call_value: (breg14 (r14): 0)
+    <0x44e> pointer_type
+        type: <0x453>
+    <0x453> const_type
+        type: <0x2b2>
+    <0x458> subprogram
+        low_pc: address 6 in another file
+        high_pc: 0x7
+        frame_base: (reg7 (rsp))
+        object_pointer: <0x468> this
+        call_all_calls: yes
+        specification: <0x2ca> area
+      <0x468> formal_parameter
+          location: (reg5 (rdi))
+          name: "this"
+          type: <0x4a8>
+          artificial: yes
+    <0x471> pointer_type
+        type: <0x476>
+    <0x476> const_type
+        type: <0x2e2>
+    <0x47b> subprogram
+        low_pc: address 7 in another file
+        high_pc: 0x9
+        frame_base: (reg7 (rsp))
+        object_pointer: <0x48b> this
+        call_all_calls: yes
+        specification: <0x2fa> area
+      <0x48b> formal_parameter
+          location: (reg5 (rdi))
+          name: "this"
+          type: <0x4ad>
+          artificial: yes
+    <0x494> reference_type
+        type: <0x499>
+    <0x499> const_type
+        type: <0x237>
+    <0x49e> reference_type
+        type: <0x4a3>
+    <0x4a3> const_type
+        type: <0x312>
+    <0x4a8> pointer_type
+        type: <0x453>
+    <0x4ad> pointer_type
+        type: <0x476>
+Line tables: 1
+Line table in .debug_line.dwo at 0x0: DWARF 5, 93 bytes, instructions of 1, 1 operations in each
+  directory 0: /work
+  directory 1: .
+  file 0: program.cpp, directory 0, MD5 9f52323b7280e10b38b4d2013a20da81
+  file 1: shapes.h, directory 1, MD5 d878c312dacdc68ab4f882bbbf01c106
+Call frames: none
+Ranges: 9 lists
+Ranges in .debug_rnglists.dwo at 0x30: 2
+  base address 2 in another file
+  0000000000000010-00000000000000a0
+Ranges in .debug_rnglists.dwo at 0x37: 2
+  base address 2 in another file
+  000000000000001f-000000000000008b
+Ranges in .debug_rnglists.dwo at 0x3e: 2
+  base address 2 in another file
+  000000000000006f-000000000000008b
+Ranges in .debug_rnglists.dwo at 0x45: 2
+  base address 2 in another file
+  00000000000000a0-0000000000000188
+Ranges in .debug_rnglists.dwo at 0x4d: 2
+  base address 2 in another file
+  00000000000000b3-00000000000000c7
+Ranges in .debug_rnglists.dwo at 0x55: 2
+  base address 2 in another file
+  00000000000000ce-00000000000000e3
+Ranges in .debug_rnglists.dwo at 0x5d: 2
+  base address 2 in another file
+  000000000000012d-000000000000016e
+Ranges in .debug_rnglists.dwo at 0x65: 2
+  base address 2 in another file
+  000000000000012d-000000000000016e
+Ranges in .debug_rnglists.dwo at 0x6d: 2
+  base address 2 in another file
+  000000000000014b-000000000000016e
+Locations: 11 lists
+Locations in .debug_loclists.dwo at 0x38: 3
+  base address 2 in another file
+  0000000000000000-0000000000000008 (reg17 (xmm0))
+  0000000000000008-0000000000000009 (entry_value: (reg17 (xmm0)); stack_value)
+Locations in .debug_loclists.dwo at 0x48: 5
+  base address 2 in another file
+  0000000000000010-0000000000000031 (reg5 (rdi))
+  0000000000000031-000000000000008b (reg6 (rbp))
+  000000000000008b-000000000000008e (reg5 (rdi))
+  000000000000008e-00000000000000a0 (entry_value: (reg5 (rdi)); stack_value)
+Locations in .debug_loclists.dwo at 0x67: 3
+  base address 2 in another file
+  0000000000000010-000000000000001f (reg4 (rsi))
+  000000000000001f-00000000000000a0 (breg7 (rsp): 0)
+Locations in .debug_loclists.dwo at 0x76: 5
+  base address 2 in another file
+  000000000000001f-0000000000000046 (consts: 0; stack_value)
+  0000000000000046-0000000000000086 (reg14 (r14))
+  0000000000000089-000000000000008b (reg14 (r14))
+  000000000000008b-000000000000008e (consts: 0; stack_value)
+Locations in .debug_loclists.dwo at 0x96: 3
+  base address 2 in another file
+  000000000000001f-0000000000000046 (consts: 0; stack_value)
+  0000000000000046-000000000000008b (reg15 (r15))
+Locations in .debug_loclists.dwo at 0xa6: 2
+  base address 2 in another file
+  0000000000000076-000000000000008b (reg3 (rbx))
+Locations in .debug_loclists.dwo at 0xaf: 4
+  base address 2 in another file
+  00000000000000a0-00000000000000f0 (reg5 (rdi))
+  00000000000000f0-000000000000017e (reg3 (rbx))
+  000000000000017e-0000000000000188 (entry_value: (reg5 (rdi)); stack_value)
+Locations in .debug_loclists.dwo at 0xca: 4
+  base address 2 in another file
+  00000000000000a0-00000000000000f9 (reg4 (rsi))
+  00000000000000f9-0000000000000129 (reg15 (r15))
+  0000000000000129-0000000000000188 (entry_value: (reg4 (rsi)); stack_value)
+Locations in .debug_loclists.dwo at 0xe5: 2
+  base address 2 in another file
+  00000000000000f4-00000000000000f9 (reg5 (rdi))
+Locations in .debug_loclists.dwo at 0xef: 4
+  base address 2 in another file
+  000000000000012d-0000000000000169 (reg15 (r15))
+  0000000000000169-000000000000016c (reg14 (r14))
+  000000000000016c-000000000000016e (reg15 (r15))
+Locations in .debug_loclists.dwo at 0x107: 2
+  base address 2 in another file
+  0000000000000152-0000000000000166 (reg14 (r14))
+Macro tables: 0
+Name tables: 0
+Address tables: 0
+Debug information: 5 units
+Unit in .debug_info.dwo at 0x0: DWARF 5, split_type, 55 bytes, addresses of 8, abbreviations at 0x0, signature 0xb589243a2e828473
+Unit in .debug_info.dwo at 0x37: DWARF 5, split_type, 143 bytes, addresses of 8, abbreviations at 0x0, signature 0x75f9813d39c7e336
+Unit in .debug_info.dwo at 0xc6: DWARF 5, split_type, 122 bytes, addresses of 8, abbreviations at 0x0, signature 0xf689292e59bf8f5c
+Unit in .debug_info.dwo at 0x140: DWARF 5, split_type, 143 bytes, addresses of 8, abbreviations at 0x0, signature 0x3e61ef73db8c8707
+Unit in .debug_info.dwo at 0x1cf: DWARF 5, split_compile, 740 bytes, addresses of 8, abbreviations at 0x0, signature 0xecadcad5e34a87f9
+Index in .debug_cu_index: version 5, 1 units
+  0xecadcad5e34a87f9 info 0x1cf+0x2e4 abbrev 0x0+0x2ca line 0x0+0x5d loclists 0x0+0x111 str_offsets 0x0+0xdc rnglists 0x0+0x75
+Index in .debug_tu_index: version 5, 4 units
+  0xb589243a2e828473 info 0x0+0x37 abbrev 0x0+0x2ca line 0x0+0x5d loclists 0x0+0x111 str_offsets 0x0+0xdc rnglists 0x0+0x75
+  0xf689292e59bf8f5c info 0xc6+0x7a abbrev 0x0+0x2ca line 0x0+0x5d loclists 0x0+0x111 str_offsets 0x0+0xdc rnglists 0x0+0x75
+  0x75f9813d39c7e336 info 0x37+0x8f abbrev 0x0+0x2ca line 0x0+0x5d loclists 0x0+0x111 str_offsets 0x0+0xdc rnglists 0x0+0x75
+  0x3e61ef73db8c8707 info 0x140+0x8f abbrev 0x0+0x2ca line 0x0+0x5d loclists 0x0+0x111 str_offsets 0x0+0xdc rnglists 0x0+0x75

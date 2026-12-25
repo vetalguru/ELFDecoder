@@ -110,6 +110,29 @@ jobs:
       - run: >
           tests/compare_with_readelf.py build/ELFDecoder readelf --at-least 50000 /usr/*-linux-gnu*/lib
 
+  # Debug information of this project from two compilers, and the small files of the tests.
+  debug-info:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: g++-13
+            flags: -O2 -g3 -gdwarf-4 -fdebug-types-section -ggnu-pubnames
+          - compiler: clang++-18
+            flags: -O2 -gdwarf-5 -gpubnames
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - run: sudo apt-get update && sudo apt-get install -y llvm-18
+      - run: >
+          cmake -S . -B build -DCMAKE_CXX_COMPILER=${{ matrix.compiler }} -DCMAKE_CXX_FLAGS="${{ matrix.flags }}"
+          -DCMAKE_BUILD_TYPE=None -DELFDECODER_BUILD_TESTS=OFF
+      - run: cmake --build build -j "$(nproc)"
+      - run: >
+          tests/compare_debug_info.py build/ELFDecoder readelf llvm-dwarfdump-18
+          tests/data/debug/*.*o tests/data/debug/*.dwp build/lib/CMakeFiles/elfdecoder.dir/src/debug_*.o
+
   # A program with its version and commit, and a project that uses the installed library.
   package:
     runs-on: ubuntu-24.04
@@ -138,7 +161,7 @@ jobs:
   # One name to require before a merge, whatever jobs there are.
   ci-ok:
     if: always()
-    needs: [lint, build, sanitizers, coverage, cross, readelf, package]
+    needs: [lint, build, sanitizers, coverage, cross, readelf, debug-info, package]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

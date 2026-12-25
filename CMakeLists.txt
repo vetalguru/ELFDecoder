@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(ELFDecoder VERSION 0.2.0 DESCRIPTION "Executable and Linkable Format decoder" LANGUAGES CXX)
+project(ELFDecoder VERSION 1.0.0 DESCRIPTION "Executable and Linkable Format decoder" LANGUAGES CXX)
 
 if(PROJECT_IS_TOP_LEVEL AND NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
@@ -45,7 +45,7 @@ configure_file(app/build_version.h.in generated/build_version.h @ONLY)
 add_library(elfdecoder_app STATIC
     app/app.cpp
     app/options.cpp
-    app/printer.cpp
+    app/debug_printer.cpp app/printer.cpp
     app/text.cpp)
 target_include_directories(elfdecoder_app PUBLIC app PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/generated)
 target_link_libraries(elfdecoder_app PUBLIC elfdecoder PRIVATE elfdecoder_options)

@@ -46,6 +46,7 @@ ELFDecoder [options] <file>...
 | `-i`, `--init` | functions called at the start and at the end |
 | `-A`, `--attributes` | what the compiler says about the code: processor, floating point, ABI |
 | `-a`, `--all` | all of the above |
+| `-w`, `--debug=<kind>` | debug information: `info`, `lines`, `frames`, `ranges`, `locations`, `macros`, `names`, `addresses`, `units`, or `all` |
 | `-x`, `--hex=<section>` | a section as hexadecimal bytes |
 | `-p`, `--strings=<section>` | the strings in a section |
 | `-t`, `--archive` | for a static library: its members and its symbol index |
@@ -61,8 +62,7 @@ The exit code is 0 if everything was decoded, 1 if a file is damaged, cannot be 
 Of a damaged file everything is shown that can be found, and what is wrong is written to the standard error.
 
 The memory needed is limited by the size of a file and what is packed in it, the length of the output is not: a forged
-file can have the same long
-name for each of its symbols. Run the program with a limit of time if that matters.
+file can have the same long name for each of its symbols. Run the program with a limit of time if that matters.
 
 ## What is decoded
 
@@ -100,6 +100,7 @@ Outside of the standard:
 | Core dumps of Linux | process, threads with their registers, signal, auxiliary vector, mapped files |
 | Build attributes | ARM, AArch64, RISC-V, ARC, C6000, MSP430, GNU for PowerPC, MIPS, S/390, SPARC and m68k, ABI flags and register information of MIPS |
 | Static libraries | archives of GNU and BSD with long names and symbol index, thin archives without their members |
+| Debug information | DWARF versions 2 to 5 with 32 and 64 bits: entries with their attributes and expressions, line tables, call frames of `.debug_frame` and `.eh_frame`, ranges, locations, macros, all indexes of names and addresses, type units, `.dwo` and `.dwp` files, extensions of GNU and LLVM |
 | Processors | names of relocations for x86, x86-64, ARM, AArch64, RISC-V, PowerPC, S/390, MIPS, LoongArch, SPARC, m68k, Alpha, PA-RISC, SuperH and ARC, special relocations of 64-bit MIPS and SPARC, names of sections, segments and tags |
 
 One difference is on purpose. The standard has 8-byte numbers in the notes of 64-bit files, but no system writes them so:
@@ -108,8 +109,13 @@ they have 4 bytes everywhere.
 Files without section headers are decoded too: symbols, versions, relocations and hash tables are then found through the
 dynamic segment, as the dynamic loader does it.
 
-Not decoded: DWARF debug information, machine code. Of a core dump, floating-point and other special registers are shown
-only with their size, and general registers only for x86, x86-64, ARM, AArch64, RISC-V, LoongArch, PowerPC, S/390 and MIPS.
+The debug information was compared with readelf and llvm-dwarfdump on about 1800 files, among them Node.js, Cargo and
+the sanitizers of GCC: no difference is left that is not a mistake of the other program.
+
+Not decoded: machine code, the exception tables `.gcc_except_table` and `.ARM.exidx`, the index `.gdb_index`, and what
+dwz moves to a common file, which is shown as a reference. Of a core dump, floating-point and other special registers
+are shown only with their size, and general registers only for x86, x86-64, ARM, AArch64, RISC-V, LoongArch, PowerPC,
+S/390 and MIPS.
 
 ## Library
 
@@ -139,10 +145,13 @@ int main()
 Names point into the content of the file: they are valid as long as the decoder, or a copy of it, has the file open. They
 are as they are in the file, so do not send them to a terminal unchecked. `elfnames.h` turns the numbers into names.
 
+The other headers: `elfarchive.h` for static libraries, `elfcheck.h` for the rules of the standard, `elfdebug.h` for
+debug information.
+
 In a CMake project use `add_subdirectory`, or install the library and find it:
 
 ```cmake
-find_package(elfdecoder 0.2 REQUIRED)
+find_package(elfdecoder 1.0 REQUIRED)
 target_link_libraries(program PRIVATE elfdecoder::elfdecoder)
 ```
 
@@ -159,7 +168,7 @@ build/ELFDecoder --all samples/simple.bin
 ```
 
 `-DELFDECODER_BUILD_TESTS=OFF` leaves out the tests, `-DBUILD_SHARED_LIBS=ON` makes a shared library. The version of the
-program has the commit it was built from: `ELFDecoder 0.2.0 (a1b2c3d)`.
+program has the commit it was built from: `ELFDecoder 1.0.0 (a1b2c3d)`.
 
 ## Checks
 
@@ -167,6 +176,7 @@ program has the commit it was built from: `ELFDecoder 0.2.0 (a1b2c3d)`.
 | --- | --- |
 | Tests, also with real files for 10 machines | `ctest --test-dir build` |
 | Same result as readelf 2.42 for any files | `tests/compare_with_readelf.py build/ELFDecoder readelf <files or directories>` |
+| Same debug information as readelf and llvm-dwarfdump 18 | `tests/compare_debug_info.py build/ELFDecoder readelf llvm-dwarfdump-18 <files>` |
 | Linters: clang-format, clang-tidy, cppcheck, shellcheck, yamllint, ruff | `tools/lint.sh <build directory>`, `ruff check` |
 | AddressSanitizer and UndefinedBehaviorSanitizer | `-DELFDECODER_SANITIZE=ON` |
 | Fuzzing with libFuzzer | `-DELFDECODER_BUILD_FUZZERS=ON`, then `tools/fuzz.sh <build directory> <seconds>` |
@@ -182,7 +192,7 @@ ELFDecoder
 ├── lib      - library: headers in inc, sources in src
 ├── app      - options and output of the program
 ├── main.cpp - the program
-├── tests    - tests, tests/data has small libraries for several machines
+├── tests    - tests, tests/data has small files for several machines and compilers
 ├── fuzz     - fuzzers
 ├── tools    - linters, fuzzing, generators
 ├── samples  - an ELF file to try

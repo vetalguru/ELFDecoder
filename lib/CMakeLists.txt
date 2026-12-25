@@ -9,6 +9,14 @@ add_library(elfdecoder
     src/check_symbols.cpp
     src/content.cpp
     src/core_notes.cpp
+    src/debug_frames.cpp
+    src/debug_info.cpp
+    src/debug_lines.cpp
+    src/debug_lists.cpp
+    src/debug_names.cpp
+    src/debug_sections.cpp
+    src/debug_tables.cpp
+    src/debug_text.cpp
     src/dynamic.cpp
     src/elfdecoder.cpp
     src/function_arrays.cpp
@@ -39,16 +47,16 @@ target_link_libraries(elfdecoder PRIVATE $<BUILD_INTERFACE:elfdecoder_options>)
 set_target_properties(elfdecoder PROPERTIES
     POSITION_INDEPENDENT_CODE ON
     VERSION ${PROJECT_VERSION}
-    SOVERSION ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR})
+    SOVERSION ${PROJECT_VERSION_MAJOR})
 
 include(CMakePackageConfigHelpers)
 set(package_dir ${CMAKE_INSTALL_LIBDIR}/cmake/elfdecoder)
 configure_package_config_file(${PROJECT_SOURCE_DIR}/cmake/elfdecoder-config.cmake.in
     elfdecoder-config.cmake INSTALL_DESTINATION ${package_dir})
-write_basic_package_version_file(elfdecoder-config-version.cmake COMPATIBILITY SameMinorVersion)
+write_basic_package_version_file(elfdecoder-config-version.cmake COMPATIBILITY SameMajorVersion)
 install(TARGETS elfdecoder EXPORT elfdecoder-targets)
 install(EXPORT elfdecoder-targets NAMESPACE elfdecoder:: DESTINATION ${package_dir})
-install(FILES inc/elfarchive.h inc/elfcheck.h inc/elfconstants.h inc/elfdecoder.h inc/elfnames.h
+install(FILES inc/elfarchive.h inc/elfcheck.h inc/elfconstants.h inc/elfdebug.h inc/elfdecoder.h inc/elfnames.h
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/elfdecoder)
 install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/elfdecoder-config.cmake

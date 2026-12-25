@@ -1,7 +1,9 @@
 #pragma once
 
+#include <span>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace app
@@ -31,6 +33,8 @@ struct Options
     /// Names or numbers of sections to show as hexadecimal bytes or as strings.
     std::vector<std::string> hexSections;
     std::vector<std::string> textSections;
+    /// Kinds of debug information to show, like "lines", or "all".
+    std::vector<std::string> debugParts;
     bool help = false;
     bool version = false;
     /// "-" is the standard input.

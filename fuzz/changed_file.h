@@ -8,11 +8,11 @@
 #include <span>
 #include <vector>
 
-/// Real files for all machines that the tests have.
-inline std::vector<std::vector<std::uint8_t>> readFiles()
+/// Real files that the tests have.
+inline std::vector<std::vector<std::uint8_t>> readFiles(const std::filesystem::path& directory)
 {
     std::vector<std::filesystem::path> paths;
-    for(const auto& entry : std::filesystem::directory_iterator(ELFDECODER_TEST_DATA))
+    for(const auto& entry : std::filesystem::directory_iterator(directory))
     {
         if(entry.is_regular_file() && entry.path().extension() != ".txt")
         {
@@ -33,9 +33,9 @@ inline std::vector<std::vector<std::uint8_t>> readFiles()
 ///
 /// The first byte chooses the file, then each change has two bytes for the place, one for the number of bytes
 /// to write, and the bytes.
-inline std::vector<std::uint8_t> changedFile(std::span<const std::uint8_t> input)
+inline std::vector<std::uint8_t> changedFile(const std::vector<std::vector<std::uint8_t>>& files,
+                                             std::span<const std::uint8_t> input)
 {
-    static const auto files = readFiles();
     if(input.empty())
     {
         return {};

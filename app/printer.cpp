@@ -1,5 +1,7 @@
 #include "printer.h"
 
+#include "debug_printer.h"
+
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -531,7 +533,8 @@ constexpr auto parts = std::to_array<Part>({
 
 bool showsParts(const Options& options)
 {
-    return options.check || !options.hexSections.empty() || !options.textSections.empty() ||
+    return options.check || !options.debugParts.empty() || !options.hexSections.empty() ||
+           !options.textSections.empty() ||
            std::ranges::any_of(parts,
                                [&](const Part& part)
                                {
@@ -581,6 +584,11 @@ bool print(const ElfDecoder& file, const Options& options, std::ostream& out, Wa
     {
         separator.next();
         printStrings(file, options, out, warnings);
+    }
+    if(!options.debugParts.empty())
+    {
+        separator.next();
+        printDebug(file, options, out, warnings);
     }
     if(!options.check)
     {
