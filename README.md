@@ -109,8 +109,8 @@ they have 4 bytes everywhere.
 Files without section headers are decoded too: symbols, versions, relocations and hash tables are then found through the
 dynamic segment, as the dynamic loader does it.
 
-The debug information was compared with readelf and llvm-dwarfdump on about 1800 files, among them Node.js, Cargo and
-the sanitizers of GCC: no difference is left that is not a mistake of the other program.
+The debug information was compared with readelf and llvm-dwarfdump on about 1800 files, among them Node.js, Cargo,
+programs of Go and the sanitizers of GCC: no difference is left that is not a mistake of the other program.
 
 Not decoded: machine code, the exception tables `.gcc_except_table` and `.ARM.exidx`, the index `.gdb_index`, and what
 dwz moves to a common file, which is shown as a reference. Of a core dump, floating-point and other special registers
