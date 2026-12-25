@@ -103,7 +103,8 @@ TEST(DebugForms, Bytes)
     EXPECT_EQ(valueOf(constValue, 0x04, raw({2, 0, 0, 0, 0xab, 0xcd})), "abcd");
     EXPECT_EQ(valueOf(constValue, 0x1e, Content(16, 0x11)), std::string(32, '1'));
     EXPECT_EQ(valueOf(location, 0x18, raw({2, 0x91, 0x7f})), "(fbreg: -1)");
-    // Before version 4 only the name of the attribute says that it is an expression.
+    // Before version 4, and in programs of Go, only the name of the attribute says that it is an expression.
+    EXPECT_EQ(valueOf(location, 0x0a, raw({1, 0x30})), "(lit0)");
     EXPECT_EQ(valueOf(location, 0x0a, raw({1, 0x30}), {}, 3), "(lit0)");
     EXPECT_EQ(valueOf(constValue, 0x0a, raw({1, 0x30}), {}, 3), "30");
 }

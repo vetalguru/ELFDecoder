@@ -134,8 +134,15 @@ def our_texts(lines: list[str]) -> Facts:
     for line in lines:
         if match := re.match(r"  ( *)<0x([0-9a-f]+)> (\S+)$", line):
             offset = int(match[2], 16)
-        elif match := re.match(r" {6} *([\w-]+): \"(.*)\"$", line):
+        # Names of Go are not known to llvm-dwarfdump 18.
+        elif match := re.match(r" {6} *(?!GO_)([\w-]+): \"(.*)\"$", line):
             yield offset, match[1], match[2].replace("\\", "")
+
+
+def unescaped(text: str) -> str:
+    """llvm-dwarfdump writes letters outside of ASCII as octal numbers of their bytes."""
+    data = re.sub(rb"\\([0-7]{3})", lambda match: bytes([int(match[1], 8)]), text.encode())
+    return data.decode("utf-8", "replace").replace("\\", "")
 
 
 def their_texts(lines: list[str]) -> Facts:
@@ -143,8 +150,8 @@ def their_texts(lines: list[str]) -> Facts:
     for line in lines:
         if match := re.match(r"0x([0-9a-f]+): +DW_TAG", line):
             offset = int(match[1], 16)
-        elif match := re.match(r" +DW_AT_(?!(?:decl|call)_file)(\w+)\t\(\"(.*)\"\)$", line):
-            yield offset, match[1], match[2].replace("\\", "")
+        elif match := re.match(r" +DW_AT_(?!(?:decl|call)_file|unknown_)(\w+)\t\(\"(.*)\"\)$", line):
+            yield offset, match[1], unescaped(match[2])
 
 
 def compare_info(ours: Facts, theirs: Facts) -> Iterator[tuple]:
@@ -222,6 +229,23 @@ def their_lists(lines: list[str]) -> Facts:
         pattern = r" +(?:[0-9a-f]{8} )?([0-9a-f]{8,16}) ([0-9a-f]{8,16}) ?(?:\((.*?)\))?\s*$"
         if match := re.match(pattern, line):
             yield int(match[1], 16), int(match[2], 16), expression(match[3] or "")
+
+
+def our_spans(lines: list[str]) -> Facts:
+    """Only the addresses of lists: llvm-dwarfdump writes expressions in its own way."""
+    yield from ((start, end) for start, end, _ in our_lists(lines))
+
+
+def their_ranges(lines: list[str]) -> Facts:
+    for line in lines:
+        if match := re.match(r" +\[0x([0-9a-f]+), 0x([0-9a-f]+)\)\)?$", line):
+            yield int(match[1], 16), int(match[2], 16)
+
+
+def their_locations(lines: list[str]) -> Facts:
+    for line in lines:
+        if match := re.match(r" +\[0x([0-9a-f]+), 0x([0-9a-f]+)\): ", line):
+            yield int(match[1], 16), int(match[2], 16)
 
 
 def our_sets(lines: list[str]) -> Facts:
@@ -373,13 +397,22 @@ def compare(job: tuple[str, str, str, str]) -> list[str]:
     checks = [(check, [readelf, "-W", *check[2]]) for check in READELF]
     checks.append((("lines", our_lines, [], their_lines, compare_exactly), [dwarfdump, "--debug-line"]))
     checks.append((("names", our_index, [], their_index, compare_lists), [dwarfdump, "--debug-names"]))
-    checks.append((("info", our_texts, [], their_texts, compare_lists), [dwarfdump, "--debug-info", "--debug-types"]))
+    entries = [dwarfdump, "--debug-info", "--debug-types"]
+    checks.append((("info", our_texts, [], their_texts, compare_lists), entries))
+    checks.append((("ranges", our_spans, [], their_ranges, compare_lists), entries))
+    checks.append((("locations", our_spans, [], their_locations, compare_lists), entries))
     for (part, read_ours, _, read_theirs, compare_facts), command in checks:
         ours = run([program, f"--debug={part}", path])
         theirs = run([*command, path])
         # This readelf looks for lists and texts of split files in a wrong place, and does not know split types.
         is_unknown = part in ("ranges", "locations", "macros") or path.endswith(".dwp")
         if theirs is None or (is_split and command[0] == readelf and is_unknown):
+            continue
+        # llvm-dwarfdump shows only indexes for the ranges there.
+        if is_split and part == "ranges":
+            continue
+        # Without the addresses that Go counts from, it shows only their distances.
+        if any(re.search(r"\((base address index|index into .debug_addr)\) 0+ \(base", line) for line in theirs):
             continue
         if is_split:
             theirs = [re.sub(r"\((loc|rng)listx\) .*", "(strx)", line) for line in theirs]

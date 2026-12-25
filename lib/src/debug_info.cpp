@@ -18,7 +18,8 @@ constexpr std::array offsetAttributes{std::uint64_t{0x02}, std::uint64_t{0x10}, 
                                       std::uint64_t{0x43}, std::uint64_t{0x46}, std::uint64_t{0x48},
                                       std::uint64_t{0x4a}, std::uint64_t{0x4d}, std::uint64_t{0x55}};
 
-/// Attributes whose blocks of bytes are expressions. Since version 4 the form says it.
+/// Attributes whose blocks of bytes are expressions. Since version 4 there is a form for them, but Go still
+/// writes blocks.
 constexpr std::array expressionAttributes{
     std::uint64_t{0x02},   std::uint64_t{0x0b},   std::uint64_t{0x0c},   std::uint64_t{0x0d},
     std::uint64_t{0x19},   std::uint64_t{0x22},   std::uint64_t{0x2a},   std::uint64_t{0x2e},
@@ -350,7 +351,7 @@ DebugValue readForm(DebugReader& reader, AttributeForm& attribute, const DebugUn
     };
     const auto bytes = [&](std::uint64_t size)
     {
-        const bool isExpression = unit.version < 4 && isOneOf(expressionAttributes, attribute.name);
+        const bool isExpression = isOneOf(expressionAttributes, attribute.name);
         value.kind = isExpression ? Kind::Expression : Kind::Block;
         value.bytes = reader.take(size);
     };
