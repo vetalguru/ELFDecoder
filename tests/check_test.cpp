@@ -330,6 +330,7 @@ TEST(Check, Libraries)
         {"an entry needs another one that is missing", setDynamic({{dynamic_tag::relaEntrySize, 0}})},
         {"the size of an entry is wrong", setDynamic({{dynamic_tag::relaEntrySize, 23}})},
         {"an entry has an address outside of the loaded segments", setDynamic({{dynamic_tag::init, 0x9000}})},
+        {"an entry has an address outside of the loaded segments", setDynamic({{dynamic_tag::init, 0x10}})},
         {"the type of the relocations for functions is wrong", setDynamic({{dynamic_tag::pltRel, 5}})},
         {"a relocation is outside of the loaded segments",
          [](Library& library)
