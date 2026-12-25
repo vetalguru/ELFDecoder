@@ -58,16 +58,31 @@ Bytes Image::table(const Section& section, std::size_t entrySize, Warnings& warn
 
 Bytes Image::loaded(std::uint64_t address) const
 {
+    std::uint64_t start = 0;
+    std::uint64_t size = 0;
+    std::uint64_t end = 0;
     for(const Segment& segment : segments())
     {
-        if(segment.type == segment_type::load && address >= segment.virtualAddress &&
+        if(segment.type != segment_type::load)
+        {
+            continue;
+        }
+        if(size == 0 && address >= segment.virtualAddress &&
            address - segment.virtualAddress < segment.fileSize)
         {
-            const Bytes bytes = clip(content(), segment.offset, segment.fileSize);
-            return clip(bytes, address - segment.virtualAddress, bytes.size());
+            const std::uint64_t skipped = address - segment.virtualAddress;
+            start = segment.offset + skipped;
+            size = segment.fileSize - skipped;
+            end = segment.virtualAddress + segment.fileSize;
+        }
+        // A table can go on in the next segment if both follow each other in the memory and in the file.
+        else if(size != 0 && segment.virtualAddress == end && segment.offset == start + size)
+        {
+            size += segment.fileSize;
+            end += segment.fileSize;
         }
     }
-    return {};
+    return clip(content(), start, size);
 }
 
 std::optional<Bytes> Image::segmentContent(const Segment& segment, std::string_view name,

@@ -119,3 +119,59 @@ TEST(Files, Object)
     EXPECT_EQ(app::run({"-a", ELFDECODER_TEST_DATA "/x86_64.o"}, {.in = in, .out = out, .err = err}), 0);
     EXPECT_EQ(out.str(), read(ELFDECODER_TEST_DATA "/x86_64.txt"));
 }
+
+namespace
+{
+
+/// Debug information of several compilers in all versions, made by tools/make_debug_files.sh. The expected
+/// text is checked against readelf and llvm-dwarfdump by compare_debug_info.py.
+class DebugFiles : public testing::TestWithParam<std::string>
+{
+protected:
+    static std::string path() { return ELFDECODER_TEST_DATA "/debug/" + GetParam(); }
+};
+
+} // namespace
+
+INSTANTIATE_TEST_SUITE_P(Files, DebugFiles,
+                         testing::Values("aarch64.o", "arm.o", "clang4.o", "clang5.so", "gcc2.o", "gcc3.o",
+                                         "gcc4.o", "gcc5.o", "gcc5-64.o", "gcc5-views.o", "package4.dwp",
+                                         "package5.dwp", "s390x.o", "sparc64.o", "split4-dwo.dwo",
+                                         "split4.so", "split5-dwo.dwo", "split5.so"),
+                         [](const auto& file)
+                         {
+                             std::string name = file.param;
+                             std::ranges::replace_if(
+                                 name,
+                                 [](char character)
+                                 {
+                                     return character == '.' || character == '-';
+                                 },
+                                 '_');
+                             return name;
+                         });
+
+TEST_P(DebugFiles, WholeOutput)
+{
+    std::istringstream in;
+    std::ostringstream out;
+    std::ostringstream err;
+    EXPECT_EQ(app::run({"--debug=all", path()}, {.in = in, .out = out, .err = err}), 0);
+    const std::string expected = path().substr(0, path().rfind('.')) + ".txt";
+    EXPECT_EQ(out.str(), read(expected));
+    EXPECT_EQ(err.str(), "");
+}
+
+TEST_P(DebugFiles, ChangedBytes)
+{
+    const std::string whole = read(path());
+    for(std::size_t i = 0; i < whole.size(); i += 31)
+    {
+        std::string changed = whole;
+        changed[i] = static_cast<char>(~changed[i]);
+        std::istringstream in(changed);
+        std::ostringstream out;
+        std::ostringstream err;
+        EXPECT_LE(app::run({"-w", "all", "-"}, {.in = in, .out = out, .err = err}), 1);
+    }
+}

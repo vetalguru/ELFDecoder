@@ -32,6 +32,7 @@ struct Option
     InAll inAll = InAll::No;
     /// Where to put the value of an option that has one.
     std::vector<std::string> Options::*values = nullptr;
+    std::string_view valueName;
 };
 
 constexpr auto allOptions = std::to_array<Option>({
@@ -51,17 +52,27 @@ constexpr auto allOptions = std::to_array<Option>({
     {.letter = 'x',
      .name = "hex",
      .help = "a section as hexadecimal bytes, unpacked if it is compressed",
-     .values = &Options::hexSections},
+     .values = &Options::hexSections,
+     .valueName = "section"},
     {.letter = 'p',
      .name = "strings",
      .help = "the strings in a section, unpacked if it is compressed",
-     .values = &Options::textSections},
+     .values = &Options::textSections,
+     .valueName = "section"},
+    {.letter = 'w',
+     .name = "debug",
+     .help = "a kind of debug information, see below",
+     .values = &Options::debugParts,
+     .valueName = "kind"},
     {'t', "archive", "for a static library: its members and its symbol index", &Options::archive},
     {'C', "check", "rules of the standard that the file does not follow", &Options::check},
     {'c', "dump", "the whole file as characters, control characters by their names", &Options::dump},
     {'H', "help", "this help", &Options::help},
     {'V', "version", "version of the program", &Options::version},
 });
+
+constexpr auto partNames = std::to_array<std::string_view>(
+    {"all", "info", "lines", "frames", "ranges", "locations", "macros", "names", "addresses", "units"});
 
 /// Goes through the arguments one after another.
 class Parser
@@ -190,6 +201,13 @@ Options parseOptions(const std::vector<std::string>& arguments)
         }
     }
     options.header |= nothing;
+    for(const std::string& part : options.debugParts)
+    {
+        if(std::ranges::find(partNames, part) == partNames.end())
+        {
+            throw UsageError(std::format("there is no debug information \"{}\"", part));
+        }
+    }
     return options;
 }
 
@@ -199,10 +217,16 @@ std::string helpText()
                        "Shows what is in ELF files. \"-\" stands for the standard input.\n\n";
     for(const Option& option : allOptions)
     {
-        const std::string name = std::string(option.name) + (option.values != nullptr ? "=<section>" : "");
+        const std::string value = option.values != nullptr ? std::format("=<{}>", option.valueName) : "";
+        const std::string name = std::string(option.name) + value;
         text += std::format("  -{}, --{:<18} {}\n", option.letter, name, option.help);
     }
-    text += "\nA section is given by its name or its number.\n"
+    text += "\nA section is given by its name or its number.\n\nKinds of debug information:";
+    for(const std::string_view part : partNames)
+    {
+        text += " " + std::string(part);
+    }
+    text += ".\n"
             "\nThe exit code is 0 if everything was decoded, 1 if a file is damaged, cannot be read, or\n"
             "does not follow the rules with --check, and 2 if the arguments are wrong.\n";
     return text;

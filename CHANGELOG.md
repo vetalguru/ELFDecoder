@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
 
+Everything in the standard is decoded, and what compilers and Linux add to it.
+
+- `--debug` shows DWARF debug information, versions 2 to 5: entries, line tables, call frames, ranges, locations, macros,
+  indexes, also in split files and packages. The library has it in `elfdebug.h`.
 - `--hex` and `--strings` show the content of a section. Compressed sections are unpacked: zlib and Zstandard, without a
   library for it.
 - `--init` shows the functions that are called at the start and at the end, with their names.
@@ -11,6 +15,7 @@
 - Static libraries are decoded member by member. `--archive` lists the members and the symbol index.
 - Notes in core dumps: process, threads with their registers, signal, auxiliary vector, mapped files.
 - Meaning of the processor flags in the ELF header.
+- A string table that goes on in the next segment is read to its end.
 - Names for all machine numbers of the standard, and for more notes and properties.
 
 ## 0.2.0

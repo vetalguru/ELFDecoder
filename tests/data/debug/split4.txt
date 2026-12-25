@@ -1,0 +1,293 @@
+Debug information: 1 units
+Unit in .debug_info at 0x0: DWARF 4, compile, 52 bytes, addresses of 8, abbreviations at 0x0, signature 0x1b2f2b1bab3827a9
+  <0xb> compile_unit
+      ranges: 0xa0
+      low_pc: 0x0
+      stmt_list: 0x0
+      GNU_dwo_name: "split4.dwo"
+      comp_dir: "/work"
+      GNU_pubnames: yes
+      GNU_addr_base: 0x0
+      GNU_dwo_id: 1958831760766150569
+      GNU_ranges_base: 0x0
+Line tables: 1
+Line table in .debug_line at 0x0: DWARF 4, 478 bytes, instructions of 1, 1 operations in each
+  file 1: program.cpp, directory 0
+  file 2: shapes.h, directory 0
+  0000000000000700 1:12:10 statement
+  0000000000000700 1:12:10
+  0000000000000704 1:12:41
+  000000000000070c 1:12:57
+  000000000000070d 1:12:57 end
+  0000000000000710 1:12:10 statement
+  0000000000000710 1:12:10
+  0000000000000714 1:12:41
+  000000000000071c 1:12:57
+  000000000000071d 1:12:57 end
+  00000000000005c0 1:21:29 statement
+  00000000000005c0 1:21:29
+  00000000000005c4 1:21:31 statement
+  00000000000005c4 1:21:46
+  00000000000005cc 1:21:52
+  00000000000005d0 1:23:1 statement
+  00000000000005d0 1:23:1
+  00000000000005d4 1:24:5 statement
+  00000000000005d4 1:25:5 statement
+  00000000000005d4 1:25:22 statement discriminator-1
+  00000000000005d4 1:23:1
+  00000000000005dc 1:25:22 discriminator-1
+  00000000000005e5 1:25:13
+  00000000000005e7 1:24:9
+  00000000000005f0 1:32:9 statement
+  00000000000005fc 1:25:5 discriminator-2
+  00000000000005ff 1:32:9
+  0000000000000606 1:25:5 statement discriminator-2
+  0000000000000606 1:25:22 statement discriminator-1
+  000000000000060a 1:27:9 statement
+  000000000000060a 1:25:22 discriminator-1
+  0000000000000610 1:27:9
+  0000000000000617 1:29:13 statement
+  0000000000000617 1:29:23
+  000000000000061a 1:30:39
+  000000000000061f 1:29:23
+  0000000000000623 1:30:13 statement
+  0000000000000623 1:30:39
+  000000000000062b 1:30:30 discriminator-1
+  000000000000062e 1:30:20 discriminator-1
+  0000000000000631 1:30:20 discriminator-1
+  0000000000000638 1:30:20 discriminator-1
+  0000000000000638 1:24:9
+  000000000000063b 1:34:5 statement
+  000000000000063b 1:35:1
+  0000000000000650 1:37:1 statement
+  0000000000000650 1:37:1
+  0000000000000654 1:38:5 statement
+  0000000000000654 1:37:1
+  0000000000000661 1:11:14 statement
+  0000000000000661 1:4:8 statement
+  0000000000000661 1:4:8
+  0000000000000661 1:11:42 discriminator-1
+  0000000000000668 1:11:31 discriminator-1
+  000000000000066c 1:11:31 discriminator-1
+  000000000000066c 1:39:5 statement
+  000000000000066c 1:11:14 statement
+  000000000000066c 1:4:8 statement
+  000000000000066c 1:4:8
+  000000000000066c 1:11:42 discriminator-1
+  0000000000000684 1:39:38
+  0000000000000687 1:39:47
+  000000000000068b 1:39:47
+  0000000000000690 1:40:5 statement
+  0000000000000690 1:40:26
+  000000000000069c 1:40:26 discriminator-1
+  000000000000069f 1:41:5 statement
+  000000000000069f 1:41:22
+  00000000000006a1 1:41:50 discriminator-1
+  00000000000006a6 1:41:22
+  00000000000006a9 1:41:50 discriminator-1
+  00000000000006ab 1:42:1
+  00000000000006b3 1:42:1
+  00000000000006b6 1:42:1
+  00000000000006c0 1:42:1
+  00000000000006c7 1:40:26 discriminator-2
+  00000000000006cc 1:41:5 statement
+  00000000000006cc 1:41:22
+  00000000000006ce 1:41:50 discriminator-1
+  00000000000006d3 1:41:22
+  00000000000006d6 1:41:50 discriminator-1
+  00000000000006d8 1:41:55 discriminator-1
+  00000000000006e6 1:42:1
+  00000000000006ea 1:41:50 discriminator-1
+  00000000000006ec 1:42:1
+  00000000000006ed 1:41:74 discriminator-4
+  00000000000006f0 1:42:1
+  00000000000006f6 1:42:1
+  00000000000006f7 1:42:1 end
+Call frames in .eh_frame: 8
+  0x0 common: version 1, augmentation "zR", code alignment 1, data alignment -8, return address in r16 (rip)
+    def_cfa: r7 (rsp) +8
+    offset: r16 (rip) at cfa-8
+    nop
+    nop
+  0x18 function 0000000000000700-000000000000070d, common at 0x0
+    nop
+    nop
+    nop
+  0x2c function 0000000000000710-000000000000071d, common at 0x0
+    nop
+    nop
+    nop
+  0x40 function 00000000000005c0-00000000000005cd, common at 0x0
+    nop
+    nop
+    nop
+  0x54 function 00000000000005d0-0000000000000647, common at 0x0
+    advance_loc: 6 to 0x5d6
+    def_cfa_offset: +16
+    offset: r14 (r14) at cfa-16
+    advance_loc: 2 to 0x5d8
+    def_cfa_offset: +24
+    offset: r13 (r13) at cfa-24
+    advance_loc: 2 to 0x5da
+    def_cfa_offset: +32
+    offset: r12 (r12) at cfa-32
+    advance_loc: 1 to 0x5db
+    def_cfa_offset: +40
+    offset: r6 (rbp) at cfa-40
+    advance_loc: 1 to 0x5dc
+    def_cfa_offset: +48
+    offset: r3 (rbx) at cfa-48
+    advance_loc1: 96 to 0x63c
+    def_cfa_offset: +40
+    advance_loc: 4 to 0x640
+    def_cfa_offset: +32
+    advance_loc: 2 to 0x642
+    def_cfa_offset: +24
+    advance_loc: 2 to 0x644
+    def_cfa_offset: +16
+    advance_loc: 2 to 0x646
+    def_cfa_offset: +8
+    nop
+    nop
+  0x90 function 0000000000000650-00000000000006f7, common at 0x0
+    advance_loc: 6 to 0x656
+    def_cfa_offset: +16
+    offset: r12 (r12) at cfa-16
+    advance_loc: 4 to 0x65a
+    def_cfa_offset: +24
+    offset: r6 (rbp) at cfa-24
+    advance_loc: 1 to 0x65b
+    def_cfa_offset: +32
+    offset: r3 (rbx) at cfa-32
+    advance_loc: 6 to 0x661
+    def_cfa_offset: +80
+    advance_loc1: 78 to 0x6af
+    remember_state
+    def_cfa_offset: +32
+    advance_loc: 4 to 0x6b3
+    def_cfa_offset: +24
+    advance_loc: 1 to 0x6b4
+    def_cfa_offset: +16
+    advance_loc: 2 to 0x6b6
+    def_cfa_offset: +8
+    advance_loc: 10 to 0x6c0
+    restore_state
+    advance_loc: 42 to 0x6ea
+    def_cfa_offset: +32
+    advance_loc: 3 to 0x6ed
+    def_cfa_offset: +24
+    advance_loc: 7 to 0x6f4
+    def_cfa_offset: +16
+    advance_loc: 2 to 0x6f6
+    def_cfa_offset: +8
+    nop
+  0xd0 function 0000000000000550-0000000000000590, common at 0x0
+    def_cfa_offset: +16
+    advance_loc: 6 to 0x556
+    def_cfa_offset: +24
+    advance_loc: 10 to 0x560
+    def_cfa_expression: (breg7 (rsp): 8; breg16 (rip): 0; lit15; and; lit9; ge; lit3; shl; plus)
+    nop
+    nop
+    nop
+    nop
+  0xf8 function 0000000000000590-00000000000005c0, common at 0x0
+    nop
+    nop
+    nop
+Index of call frames at 0x778: 7
+  0000000000000550 0000000000000848
+  0000000000000590 0000000000000870
+  00000000000005c0 00000000000007b8
+  00000000000005d0 00000000000007cc
+  0000000000000650 0000000000000808
+  0000000000000700 0000000000000790
+  0000000000000710 00000000000007a4
+Addresses of the unit at 0x0: 3
+  00000000000005c0-00000000000006f7
+  0000000000000700-000000000000070d
+  0000000000000710-000000000000071d
+Ranges: 1 lists
+Ranges in .debug_ranges at 0xa0: 3
+  00000000000005c0-00000000000006f7
+  0000000000000700-000000000000070d
+  0000000000000710-000000000000071d
+Locations: 0 lists
+Macro tables: 0
+Name tables: 2
+Names in .debug_gnu_pubnames of the unit at 0x0: 13
+  <0x2f> Red (global variable)
+  <0x35> Green (global variable)
+  <0x42> count (static variable)
+  <0x5b> half (static variable)
+  <0x72> shapes (global type)
+  <0x327> shapes::Box<int>::area (global function)
+  <0x348> shapes::Box<long int, 5>::area (global function)
+  <0x369> shapes::Box<long int, 5>::Box (global function)
+  <0x3a0> shapes::Box<int>::Box (global function)
+  <0x3d7> shapes::Shape::Shape (global function)
+  <0x403> areas (global function)
+  <0x542> sum (global function)
+  <0x5d9> scaled (global function)
+Names in .debug_gnu_pubtypes of the unit at 0x0: 14
+  <0x3e> unsigned char (static type)
+  <0x20> Color (global type)
+  <0x4f> int (static type)
+  <0x1c> double (static type)
+  <0x7b> shapes::Box<long int, 5> (global type)
+  <0x131> shapes::Shape (global type)
+  <0x29a> long int (static type)
+  <0x7b> shapes::Box<long int, 5> (global type)
+  <0x1cc> shapes::Box<int, 4> (global type)
+  <0x1cc> shapes::Box<int, 4> (global type)
+  <0x131> shapes::Shape (global type)
+  <0x300> unsigned int (static type)
+  <0x131> shapes::Shape (global type)
+  <0x31e> char (static type)
+Address tables: 1
+Addresses at 0x0: 43
+      0 00000000000005c0
+      1 00000000000005cc
+      2 0000000000000720
+      3 0000000000000623
+      4 0000000000000606
+      5 00000000000005c0
+      6 00000000000005d0
+      7 0000000000000650
+      8 000000000000063b
+      9 000000000000062b
+     10 0000000000000650
+     11 0000000000000633
+     12 0000000000000661
+     13 0000000000001e58
+     14 000000000000069f
+     15 0000000000000700
+     16 000000000000066c
+     17 00000000000006b3
+     18 00000000000006a1
+     19 00000000000006e6
+     20 00000000000006ed
+     21 00000000000006ce
+     22 00000000000006b6
+     23 00000000000006b7
+     24 00000000000006cc
+     25 000000000000068b
+     26 0000000000000617
+     27 00000000000006f6
+     28 00000000000005d0
+     29 00000000000005d4
+     30 00000000000005ec
+     31 0000000000000661
+     32 00000000000005ff
+     33 0000000000000700
+     34 0000000000000710
+     35 000000000000066c
+     36 00000000000006cd
+     37 0000000000000661
+     38 0000000000000661
+     39 00000000000006a0
+     40 000000000000066c
+     41 000000000000066c
+     42 0000000000000710
+Debug information: 1 units
+Unit in .debug_info at 0x0: DWARF 4, compile, 52 bytes, addresses of 8, abbreviations at 0x0, signature 0x1b2f2b1bab3827a9

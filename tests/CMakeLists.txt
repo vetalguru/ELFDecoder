@@ -16,6 +16,8 @@ add_executable(elfdecoder_tests
     check_test.cpp
     content_test.cpp
     core_test.cpp
+    debug_tables_test.cpp
+    debug_test.cpp
     files_test.cpp
     header_test.cpp
     names_test.cpp

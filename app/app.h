@@ -20,7 +20,7 @@ struct Streams
 /// if one is damaged or cannot be read, 2 for wrong arguments.
 int run(const std::vector<std::string>& arguments, const Streams& streams);
 
-/// Version with the commit that the program was built from, like "0.2.0 (a1b2c3d)".
+/// Version with the commit that the program was built from, like "1.0.0 (a1b2c3d)".
 std::string versionText();
 
 } // namespace app
