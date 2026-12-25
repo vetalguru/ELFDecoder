@@ -5,6 +5,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -232,6 +233,43 @@ struct FunctionArray
     std::vector<Function> functions;
 };
 
+/// One thing that a compiler says about the code in a file: a number, a text or both.
+struct Attribute
+{
+    std::uint64_t tag = 0;
+    std::optional<std::uint64_t> number;
+    std::optional<std::string_view> text;
+};
+
+/// Attributes for a whole file, or for some sections or symbols of it.
+struct AttributeGroup
+{
+    enum class Scope : std::uint8_t
+    {
+        File = 1,
+        Section = 2,
+        Symbol = 3,
+    };
+
+    std::string_view section;
+    /// Who defines the tags: "aeabi" for ARM, "riscv", "gnu" and others.
+    std::string_view vendor;
+    Scope scope = Scope::File;
+    /// Numbers of the sections or symbols.
+    std::vector<std::uint64_t> indexes;
+    std::vector<Attribute> attributes;
+};
+
+/// A file that cannot be read. The text says why.
+class ReadError : public std::runtime_error
+{
+public:
+    using std::runtime_error::runtime_error;
+};
+
+/// The content of a file. Throws ReadError. Directories and devices are refused.
+std::vector<std::uint8_t> readFile(const std::string& path);
+
 /// Decodes an ELF file.
 ///
 /// A file is untrusted: whatever is in it, decoding ends and stays inside of the file. What can be decoded of
@@ -284,6 +322,8 @@ public:
     [[nodiscard]] std::vector<SectionGroup> sectionGroups(Warnings& warnings) const;
     [[nodiscard]] std::vector<HashTable> hashTables(Warnings& warnings) const;
     [[nodiscard]] std::vector<FunctionArray> functionArrays(Warnings& warnings) const;
+    /// Build attributes of ARM, RISC-V and GNU, and the tables that MIPS has for the same.
+    [[nodiscard]] std::vector<AttributeGroup> attributes(Warnings& warnings) const;
 
 private:
     void reset();

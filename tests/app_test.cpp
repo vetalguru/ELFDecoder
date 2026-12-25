@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <format>
 #include <sstream>
 
 #include "app.h"
@@ -178,7 +179,8 @@ TEST(App, EmptyFile)
     EXPECT_TRUE(
         result.out.ends_with("Program headers: 0\n\nSections: 0\n\nSection groups: 0\n\nSymbols: none\n\n"
                              "Dynamic section: 0 entries\n\nRelocations: none\n\nNotes: none\n\n"
-                             "Hash tables: none\n\nFunctions called at the start and at the end: none\n"));
+                             "Hash tables: none\n\nFunctions called at the start and at the end: none\n\n"
+                             "Attributes: none\n"));
 }
 
 /// The same problem is found for symbols and for relocations, but shown once.
@@ -276,6 +278,70 @@ TEST(App, FunctionArrays)
     EXPECT_EQ(result.code, 0);
     EXPECT_TRUE(contains(result.out, "before the libraries start")) << result.out;
     EXPECT_TRUE(contains(result.out, "1230")) << result.out;
+}
+
+TEST(App, CoreNotes)
+{
+    ElfBuilder builder;
+    builder.type = elf::file_type::core;
+    builder.section(
+        {.name = "note0",
+         .type = elf::section_type::note,
+         .content = builder.writer().u32(5).u32(16).u32(6).bytes({"CORE\0\0\0\0", 8}).u64(6).u64(4096)});
+    EXPECT_EQ(runWith({"-n", "-"}, builder).out,
+              "Notes in note0: 1\n  CORE, AUXV: 1 entries\n      PAGESZ             0x1000\n");
+}
+
+TEST(App, Attributes)
+{
+    ElfBuilder builder;
+    builder.machine = elf::machine::arm;
+    builder.section({.name = ".x",
+                     .type = 0x70000003,
+                     .content = join({bytes({"A\x14\0\0\0aeabi\0\x02\x0a\0\0\0\x01\x02\0\x08\x01", 21})})});
+    EXPECT_EQ(runWith({"-A", "-"}, builder).out,
+              "Attributes in .x by aeabi for sections 1 2: 1\n  Tag_ARM_ISA_use: Yes\n");
+    builder.at(1).content[11] = 3;
+    EXPECT_TRUE(
+        runWith({"-A", "-"}, builder).out.starts_with("Attributes in .x by aeabi for symbols 1 2: 1\n"));
+}
+
+TEST(App, Archive)
+{
+    const Content content = ElfBuilder().build();
+    std::string object(content.begin(), content.end());
+    object.resize(object.size() + object.size() % 2);
+    const auto member = [](const std::string& name, std::size_t size)
+    {
+        return std::format("{:<16}{:<24}{:<8}{:<10}`\n", name, 0, "644", size);
+    };
+    // An index with one symbol of the first member and one of nobody.
+    const std::string index("\0\0\0\2\0\0\0\x58\0\0\0\0a\0b\0\0\0\0\0", 20);
+    const std::string archive = "!<arch>\n" + member("/", index.size()) + index +
+                                member("x.o/", object.size()) + object + member("text/", 2) + "no";
+    const Result list = run({"-t", "-"}, archive);
+    EXPECT_EQ(list.code, 0);
+    EXPECT_EQ(list.out, std::format("Members: 2\n  Offset     Size       Mode   Name\n"
+                                    "  0x00000058 {:<10} 644    x.o\n  {:#010x} 2          644    text\n"
+                                    "Symbol index: 2\n  a in x.o\n  b in <corrupt>\n",
+                                    object.size(), 0x58 + 60 + object.size()));
+    const Result files = run({"-hS", "-"}, archive);
+    EXPECT_EQ(files.code, 1);
+    EXPECT_TRUE(files.out.starts_with("File: standard input(x.o)\nELF header\n"));
+    EXPECT_EQ(files.err, "ELFDecoder: standard input(text): Not an ELF file\n");
+    const Result both = run({"-tx", "1", "-", sample}, archive + "!");
+    EXPECT_EQ(both.code, 1);
+    EXPECT_TRUE(both.out.starts_with("File: standard input\nMembers: 2\n"));
+    EXPECT_TRUE(contains(both.out, "\n\nFile: standard input(x.o)\n"));
+    EXPECT_TRUE(contains(both.err, "ELFDecoder: standard input: the archive is cut off\n"));
+    EXPECT_TRUE(contains(both.err, "simple.bin: Not a static library\n"));
+
+    const std::string thin = "!<thin>\n" + member("x.o/", 1000);
+    EXPECT_TRUE(run({"-tp1", "-"}, thin).out.starts_with("Members: 1, their content is in other files\n"));
+    EXPECT_EQ(run({"-t", "-"}, "!<arch>\n").out, "Members: 0\nSymbol index: 0\n");
+    EXPECT_EQ(
+        run({"-h", "-"}, thin).err,
+        "ELFDecoder: standard input: a thin archive has only the names of its files, decode them instead\n");
 }
 
 TEST(App, PackedContent)

@@ -65,5 +65,13 @@ inline std::size_t decodeAll(const elf::ElfDecoder& file)
             read(function.name);
         }
     }
+    for(const elf::AttributeGroup& group : file.attributes(warnings))
+    {
+        read(group.vendor);
+        for(const elf::Attribute& attribute : group.attributes)
+        {
+            read(attribute.text.value_or(""));
+        }
+    }
     return sum + file.hashTables(warnings).size() + warnings.size();
 }

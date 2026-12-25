@@ -7,7 +7,7 @@ ELF header
   Machine:              RISC-V
   Version:              1
   Entry point:          0x0
-  Flags:                0x5
+  Flags:                0x5, RVC, double-float ABI
   Header size:          64 bytes
   Program headers:      7 of 56 bytes at offset 64
   Section headers:      22 of 64 bytes at offset 5856
@@ -178,3 +178,7 @@ Hash table .gnu.hash (GNU): 6 symbols in 3 buckets
 
 Functions called at the end, from the last one, in .fini_array: 1
   0000000000001dc0: 0000000000000654 at_end
+
+Attributes in .riscv.attributes by riscv: 2
+  Tag_RISCV_stack_align: 16
+  Tag_RISCV_arch: "rv64i2p1_m2p0_a2p1_f2p2_d2p2_c2p0_zicsr2p0"

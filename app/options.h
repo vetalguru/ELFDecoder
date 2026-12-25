@@ -19,6 +19,9 @@ struct Options
     bool notes = false;
     bool hashes = false;
     bool functionArrays = false;
+    bool attributes = false;
+    /// For an archive: its members and its symbol index.
+    bool archive = false;
     /// All of the above.
     bool all = false;
     /// Show the whole content of the file as characters.

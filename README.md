@@ -44,19 +44,22 @@ ELFDecoder [options] <file>...
 | `-n`, `--notes` | notes: build ID, ABI, package metadata |
 | `-I`, `--hash` | symbol hash tables |
 | `-i`, `--init` | functions called at the start and at the end |
+| `-A`, `--attributes` | what the compiler says about the code: processor, floating point, ABI |
 | `-a`, `--all` | all of the above |
 | `-x`, `--hex=<section>` | a section as hexadecimal bytes |
 | `-p`, `--strings=<section>` | the strings in a section |
+| `-t`, `--archive` | for a static library: its members and its symbol index |
 | `-c`, `--dump` | the whole file as characters, control characters by their names: `[DEL]ELF[STX][SOH]` |
 | `-H`, `--help` and `-V`, `--version` | help and version |
 
 The letters are those of `readelf` where it has the same option. `-` stands for the standard input. A section is given by
-its name or its number, and is unpacked if it is compressed.
+its name or its number, and is unpacked if it is compressed. Of a static library, `lib.a`, every member is shown.
 
 The exit code is 0 if everything was decoded, 1 if a file is damaged or cannot be read, and 2 if the arguments are wrong.
 Of a damaged file everything is shown that can be found, and what is wrong is written to the standard error.
 
-The memory needed is limited by the size of a file and what is packed in it, the length of the output is not: a forged file can have the same long
+The memory needed is limited by the size of a file and what is packed in it, the length of the output is not: a forged
+file can have the same long
 name for each of its symbols. Run the program with a limit of time if that matters.
 
 ## What is decoded
@@ -65,7 +68,7 @@ By the chapters of the System V ABI:
 
 | Chapter | Decoded | Not decoded |
 | --- | --- | --- |
-| ELF header | all fields, also numbers that do not fit and are kept in the first section | meaning of `e_flags`, which each processor defines |
+| ELF header | all fields, also numbers that do not fit and are kept in the first section, meaning of `e_flags` for 16 machines | |
 | Sections | headers, all types and flags, groups, content, also of compressed sections | |
 | String table | names of sections, symbols, libraries and versions | |
 | Symbol table | all fields, indexes from `SHT_SYMTAB_SHNDX` | |
@@ -80,7 +83,10 @@ Outside of the standard:
 | Extension | Decoded |
 | --- | --- |
 | GNU | symbol versions, `GNU_HASH`, indirect functions, build ID, ABI tag, properties like IBT, SHSTK, BTI and PAC |
-| Notes of others | build ID of Go, package metadata of systemd |
+| Notes of others | build ID of Go, package metadata of systemd, probes of SystemTap, names of the notes of BSD, Xen and Android |
+| Core dumps of Linux | process, threads with their registers, signal, auxiliary vector, mapped files |
+| Build attributes | ARM, AArch64, RISC-V, ARC, C6000, MSP430, GNU for PowerPC, MIPS, S/390, SPARC and m68k, ABI flags and register information of MIPS |
+| Static libraries | archives of GNU and BSD with long names and symbol index, thin archives without their members |
 | Processors | names of relocations for x86, x86-64, ARM, AArch64, RISC-V, PowerPC, S/390, MIPS, LoongArch, SPARC, m68k, Alpha, PA-RISC, SuperH and ARC, special relocations of 64-bit MIPS and SPARC, names of sections, segments and tags |
 
 One difference is on purpose. The standard has 8-byte numbers in the notes of 64-bit files, but no system writes them so:
@@ -89,7 +95,8 @@ they have 4 bytes everywhere.
 Files without section headers are decoded too: symbols, versions, relocations and hash tables are then found through the
 dynamic segment, as the dynamic loader does it.
 
-Not decoded: DWARF debug information, machine code, content of the notes in core dumps, `.a` archives.
+Not decoded: DWARF debug information, machine code. Of a core dump, floating-point and other special registers are shown
+only with their size, and general registers only for x86, x86-64, ARM, AArch64, RISC-V, LoongArch, PowerPC, S/390 and MIPS.
 
 ## Library
 

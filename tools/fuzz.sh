@@ -16,6 +16,7 @@ for fuzzer in "$build"/fuzz/fuzz_*; do
     mkdir "$corpus/$name"
     if [[ "$name" == fuzz_content ]]; then
         cp tests/data/*.so tests/data/*.o "$corpus/$name"
+        ar rc "$corpus/$name/library.a" tests/data/x86_64.o tests/data/arm.so
     elif [[ "$name" == fuzz_unpack ]]; then
         # In front are the format, 0 or 1, and a size of 20000 bytes.
         for file in tests/data/packed/*.zlib; do
