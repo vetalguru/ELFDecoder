@@ -15,6 +15,7 @@ Everything in the standard is decoded, and what compilers and Linux add to it.
 - Static libraries are decoded member by member. `--archive` lists the members and the symbol index.
 - Notes in core dumps: process, threads with their registers, signal, auxiliary vector, mapped files.
 - Meaning of the processor flags in the ELF header.
+- A string table that goes on in the next segment is read to its end.
 - Names for all machine numbers of the standard, and for more notes and properties.
 
 ## 0.2.0

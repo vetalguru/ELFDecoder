@@ -511,6 +511,29 @@ TEST_P(AllLayouts, SymbolCountFromHash)
     EXPECT_EQ(decode(builder).symbolTables(warnings).at(0).symbols.size(), 2U);
 }
 
+/// Some tools write a string table that starts in one segment and ends in the next one.
+TEST_P(AllLayouts, StringsInTwoSegments)
+{
+    const auto needed = [](std::uint64_t secondAddress)
+    {
+        ElfBuilder builder(GetParam());
+        builder.withSections = false;
+        builder.segment(segment_type::load,
+                        builder.section({.content = builder.writer().u8(0).bytes("lib"), .address = 0x1000}));
+        builder.segment(segment_type::load, builder.section({.content = builder.writer().bytes("c.so").u8(0),
+                                                             .address = secondAddress}));
+        builder.segment(segment_type::dynamic,
+                        builder.section({.content = builder.dynamic({{dynamic_tag::stringTable, 0x1000},
+                                                                     {dynamic_tag::stringTableSize, 9},
+                                                                     {dynamic_tag::needed, 1},
+                                                                     {dynamic_tag::null, 0}})}));
+        Warnings warnings;
+        return decode(builder).dynamicEntries(warnings).at(2).text;
+    };
+    EXPECT_EQ(needed(0x1004), "libc.so");
+    EXPECT_EQ(needed(0x2000), std::nullopt);
+}
+
 TEST_P(AllLayouts, NoSymbolsWithoutSections)
 {
     ElfBuilder builder(GetParam());

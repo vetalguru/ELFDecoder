@@ -78,7 +78,8 @@ public:
     /// Content of a section with entries of a known size: whole entries only.
     Bytes table(const Section& section, std::size_t entrySize, Warnings& warnings) const;
 
-    /// What the file has for an address in memory, up to the end of the segment. Empty if there is nothing.
+    /// What the file has for an address in memory, up to the end of the segment and those right after it.
+    /// Empty if there is nothing.
     [[nodiscard]] Bytes loaded(std::uint64_t address) const;
 
     /// Content of a segment. Nothing if this is a file with debug information only, that has the headers of
