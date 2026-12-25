@@ -10,19 +10,28 @@ ELF header
   Flags:                0x70001007
   Header size:          52 bytes
   Program headers:      8 of 32 bytes at offset 52
-  Section headers:      23 of 40 bytes at offset 2848
+  Section headers:      23 of 40 bytes at offset 3024
   Section with names:   22
 
 Program headers: 8
   Type               Offset     VirtAddr   PhysAddr   FileSize   MemSize    Flg Align
   ABIFLAGS           0x00000138 0x00000138 0x00000138 0x00000018 0x00000018 R-- 0x8
   REGINFO            0x00000150 0x00000150 0x00000150 0x00000018 0x00000018 R-- 0x4
-  LOAD               0x00000000 0x00000000 0x00000000 0x000005f0 0x000005f0 R-X 0x1000
-  LOAD               0x000005f0 0x000015f0 0x000015f0 0x00000040 0x00000080 RW- 0x1000
-  DYNAMIC            0x00000180 0x00000180 0x00000180 0x00000100 0x00000100 R-- 0x4
+  LOAD               0x00000000 0x00000000 0x00000000 0x00000618 0x00000618 R-X 0x1000
+  LOAD               0x00000618 0x00001618 0x00001618 0x00000088 0x00000088 RW- 0x1000
+  DYNAMIC            0x00000180 0x00000180 0x00000180 0x00000110 0x00000110 R-- 0x4
   NOTE               0x00000168 0x00000168 0x00000168 0x00000018 0x00000018 R-- 0x4
   GNU_STACK          0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 RW- 0x10
   NULL               0x00000000 0x00000000 0x00000000 0x00000000 0x00000000 --- 0x4
+Sections in the segments:
+    0 ABIFLAGS .MIPS.abiflags
+    1 REGINFO .reginfo
+    2 LOAD .MIPS.abiflags .reginfo .note.gnu.build-id .dynamic .hash .dynsym .dynstr .gnu.version .gnu.version_d .gnu.version_r .rel.dyn .text .MIPS.stubs
+    3 LOAD .fini_array .data .got
+    4 DYNAMIC .dynamic
+    5 NOTE .note.gnu.build-id
+    6 GNU_STACK
+    7 NULL
 
 Sections: 23
      Nr Name               Type           Address  Offset   Size     ES  Flg   Lk  Inf Align
@@ -30,25 +39,25 @@ Sections: 23
       1 .MIPS.abiflags     MIPS_ABIFLAGS  00000138 00000138 00000018 018 A      0    0     8
       2 .reginfo           MIPS_REGINFO   00000150 00000150 00000018 018 A      0    0     4
       3 .note.gnu.build-id NOTE           00000168 00000168 00000018 000 A      0    0     4
-      4 .dynamic           DYNAMIC        00000180 00000180 00000100 008 A      7    0     4
-      5 .hash              HASH           00000280 00000280 00000040 004 A      6    0     4
-      6 .dynsym            DYNSYM         000002c0 000002c0 000000b0 010 A      7    2     4
-      7 .dynstr            STRTAB         00000370 00000370 00000093 000 A      0    0     1
-      8 .gnu.version       VERSYM         00000404 00000404 00000016 002 A      6    0     2
-      9 .gnu.version_d     VERDEF         0000041c 0000041c 0000005c 000 A      7    3     4
-     10 .gnu.version_r     VERNEED        00000478 00000478 00000030 000 A      7    1     4
-     11 .rel.dyn           REL            000004a8 000004a8 00000020 008 A      6    0     4
-     12 .text              PROGBITS       000004d0 000004d0 000000f0 000 AX     0    0    16
-     13 .MIPS.stubs        PROGBITS       000005c0 000005c0 00000030 000 AX     0    0     4
-     14 .data              PROGBITS       000015f0 000005f0 0000001c 000 WA     0    0    16
-     15 .got               PROGBITS       00001610 00000610 00000020 004 WAp    0    0    16
-     16 .bss               NOBITS         00001630 00000630 00000040 000 WA     0    0    16
-     17 .comment           PROGBITS       00000000 00000630 00000027 001 MS     0    0     1
-     18 .pdr               PROGBITS       00000000 00000658 00000080 000        0    0     4
-     19 .mdebug.abi32      PROGBITS       00000000 000006d8 00000000 000        0    0     1
-     20 .symtab            SYMTAB         00000000 000006d8 00000280 010       21   31     4
-     21 .strtab            STRTAB         00000000 00000958 000000f1 000        0    0     1
-     22 .shstrtab          STRTAB         00000000 00000a49 000000d7 000        0    0     1
+      4 .dynamic           DYNAMIC        00000180 00000180 00000110 008 A      7    0     4
+      5 .hash              HASH           00000290 00000290 00000040 004 A      6    0     4
+      6 .dynsym            DYNSYM         000002d0 000002d0 000000b0 010 A      7    2     4
+      7 .dynstr            STRTAB         00000380 00000380 00000093 000 A      0    0     1
+      8 .gnu.version       VERSYM         00000414 00000414 00000016 002 A      6    0     2
+      9 .gnu.version_d     VERDEF         0000042c 0000042c 0000005c 000 A      7    3     4
+     10 .gnu.version_r     VERNEED        00000488 00000488 00000030 000 A      7    1     4
+     11 .rel.dyn           REL            000004b8 000004b8 00000028 008 A      6    0     4
+     12 .text              PROGBITS       000004e0 000004e0 00000108 000 AX     0    0    16
+     13 .MIPS.stubs        PROGBITS       000005e8 000005e8 00000030 000 AX     0    0     4
+     14 .fini_array        FINI_ARRAY     00001618 00000618 00000004 004 WA     0    0     4
+     15 .data              PROGBITS       00001620 00000620 0000005c 000 WA     0    0    16
+     16 .got               PROGBITS       00001680 00000680 00000020 004 WAp    0    0    16
+     17 .comment           PROGBITS       00000000 000006a0 00000027 001 MS     0    0     1
+     18 .pdr               PROGBITS       00000000 000006c8 000000a0 000        0    0     4
+     19 .mdebug.abi32      PROGBITS       00000000 00000768 00000000 000        0    0     1
+     20 .symtab            SYMTAB         00000000 00000768 00000290 010       21   32     4
+     21 .strtab            STRTAB         00000000 000009f8 000000f8 000        0    0     1
+     22 .shstrtab          STRTAB         00000000 00000af0 000000de 000        0    0     1
 Flags: W write, A alloc, X execute, M merge, S strings, I info is a section, L link order, O OS-specific
   processing, G group, T TLS, C compressed, E exclude, o OS-specific, p processor-specific, x unknown
 
@@ -57,71 +66,74 @@ Section groups: 0
 Symbols in .dynsym: 11
      Num Value      Size Type    Bind   Vis         Ndx Name
        0 00000000      0 NOTYPE  LOCAL  DEFAULT     UND
-       1 000004d0      0 SECTION LOCAL  DEFAULT      12 .text
+       1 000004e0      0 SECTION LOCAL  DEFAULT      12 .text
        2 00000000      0 OBJECT  GLOBAL DEFAULT     ABS TEST_2.0
-       3 00000530    144 FUNC    GLOBAL DEFAULT      12 function@@TEST_2.0
-       4 000004d0     28 FUNC    GLOBAL PROTECTED    12 protected_function@@TEST_1.0
+       3 00000540    144 FUNC    GLOBAL DEFAULT      12 function@@TEST_2.0
+       4 000004e0     28 FUNC    GLOBAL PROTECTED    12 protected_function@@TEST_1.0
        5 00000000      0 OBJECT  GLOBAL DEFAULT     ABS TEST_1.0
-       6 000005d0      0 FUNC    GLOBAL DEFAULT     UND from_library@NEEDED_2.0
-       7 00001630     64 OBJECT  GLOBAL DEFAULT      16 zeros@@TEST_1.0
-       8 000005c0      0 FUNC    GLOBAL DEFAULT     UND old_function@NEEDED_1.0
+       6 000005f8      0 FUNC    GLOBAL DEFAULT     UND from_library@NEEDED_2.0
+       7 0000163c     64 OBJECT  GLOBAL DEFAULT      15 zeros@@TEST_1.0
+       8 000005e8      0 FUNC    GLOBAL DEFAULT     UND old_function@NEEDED_1.0
        9 00000000      0 FUNC    WEAK   DEFAULT     UND not_there
-      10 000015fc     16 OBJECT  GLOBAL DEFAULT      14 pointers@@TEST_1.0
-Symbols in .symtab: 40
+      10 0000162c     16 OBJECT  GLOBAL DEFAULT      15 pointers@@TEST_1.0
+Symbols in .symtab: 41
      Num Value      Size Type    Bind   Vis         Ndx Name
        0 00000000      0 NOTYPE  LOCAL  DEFAULT     UND
        1 00000138      0 SECTION LOCAL  DEFAULT       1 .MIPS.abiflags
        2 00000150      0 SECTION LOCAL  DEFAULT       2 .reginfo
        3 00000168      0 SECTION LOCAL  DEFAULT       3 .note.gnu.build-id
        4 00000180      0 SECTION LOCAL  DEFAULT       4 .dynamic
-       5 00000280      0 SECTION LOCAL  DEFAULT       5 .hash
-       6 000002c0      0 SECTION LOCAL  DEFAULT       6 .dynsym
-       7 00000370      0 SECTION LOCAL  DEFAULT       7 .dynstr
-       8 00000404      0 SECTION LOCAL  DEFAULT       8 .gnu.version
-       9 0000041c      0 SECTION LOCAL  DEFAULT       9 .gnu.version_d
-      10 00000478      0 SECTION LOCAL  DEFAULT      10 .gnu.version_r
-      11 000004a8      0 SECTION LOCAL  DEFAULT      11 .rel.dyn
-      12 000004d0      0 SECTION LOCAL  DEFAULT      12 .text
-      13 000005c0      0 SECTION LOCAL  DEFAULT      13 .MIPS.stubs
-      14 000015f0      0 SECTION LOCAL  DEFAULT      14 .data
-      15 00001610      0 SECTION LOCAL  DEFAULT      15 .got
-      16 00001630      0 SECTION LOCAL  DEFAULT      16 .bss
+       5 00000290      0 SECTION LOCAL  DEFAULT       5 .hash
+       6 000002d0      0 SECTION LOCAL  DEFAULT       6 .dynsym
+       7 00000380      0 SECTION LOCAL  DEFAULT       7 .dynstr
+       8 00000414      0 SECTION LOCAL  DEFAULT       8 .gnu.version
+       9 0000042c      0 SECTION LOCAL  DEFAULT       9 .gnu.version_d
+      10 00000488      0 SECTION LOCAL  DEFAULT      10 .gnu.version_r
+      11 000004b8      0 SECTION LOCAL  DEFAULT      11 .rel.dyn
+      12 000004e0      0 SECTION LOCAL  DEFAULT      12 .text
+      13 000005e8      0 SECTION LOCAL  DEFAULT      13 .MIPS.stubs
+      14 00001618      0 SECTION LOCAL  DEFAULT      14 .fini_array
+      15 00001620      0 SECTION LOCAL  DEFAULT      15 .data
+      16 00001680      0 SECTION LOCAL  DEFAULT      16 .got
       17 00000000      0 SECTION LOCAL  DEFAULT      17 .comment
       18 00000000      0 SECTION LOCAL  DEFAULT      18 .pdr
       19 00000000      0 SECTION LOCAL  DEFAULT      19 .mdebug.abi32
       20 00000000      0 FILE    LOCAL  DEFAULT     ABS library.c
-      21 000015f0     12 OBJECT  LOCAL  DEFAULT      14 numbers
-      22 00000000      0 FILE    LOCAL  DEFAULT     ABS
-      23 000005c0      0 FUNC    LOCAL  DEFAULT      13 _MIPS_STUBS_
-      24 00000180      0 OBJECT  LOCAL  DEFAULT     ABS _DYNAMIC
-      25 00000504     44 FUNC    LOCAL  DEFAULT      12 function@TEST_1.0
-      26 00009600      0 NOTYPE  LOCAL  DEFAULT      15 _gp
-      27 00000504     44 FUNC    LOCAL  DEFAULT      12 first_version
-      28 000004ec     24 FUNC    LOCAL  DEFAULT      12 hidden_function
-      29 00000530    144 FUNC    LOCAL  DEFAULT      12 second_version
-      30 00001610      0 OBJECT  LOCAL  DEFAULT     ABS _GLOBAL_OFFSET_TABLE_
-      31 000015fc     16 OBJECT  GLOBAL DEFAULT      14 pointers
-      32 00000000      0 OBJECT  GLOBAL DEFAULT     ABS TEST_2.0
-      33 00000530    144 FUNC    GLOBAL DEFAULT      12 function@@TEST_2.0
-      34 00000000      0 FUNC    WEAK   DEFAULT     UND not_there
-      35 000005c0      0 FUNC    GLOBAL DEFAULT     UND old_function@NEEDED_1.0
-      36 000004d0     28 FUNC    GLOBAL PROTECTED    12 protected_function
-      37 00001630     64 OBJECT  GLOBAL DEFAULT      16 zeros
-      38 00000000      0 OBJECT  GLOBAL DEFAULT     ABS TEST_1.0
-      39 000005d0      0 FUNC    GLOBAL DEFAULT     UND from_library@NEEDED_2.0
+      21 00001620     12 OBJECT  LOCAL  DEFAULT      15 numbers
+      22 000005d0     24 FUNC    LOCAL  DEFAULT      12 at_end
+      23 00000000      0 FILE    LOCAL  DEFAULT     ABS
+      24 000005e8      0 FUNC    LOCAL  DEFAULT      13 _MIPS_STUBS_
+      25 00000180      0 OBJECT  LOCAL  DEFAULT     ABS _DYNAMIC
+      26 00000514     44 FUNC    LOCAL  DEFAULT      12 function@TEST_1.0
+      27 00009670      0 NOTYPE  LOCAL  DEFAULT      16 _gp
+      28 00000514     44 FUNC    LOCAL  DEFAULT      12 first_version
+      29 000004fc     24 FUNC    LOCAL  DEFAULT      12 hidden_function
+      30 00000540    144 FUNC    LOCAL  DEFAULT      12 second_version
+      31 00001680      0 OBJECT  LOCAL  DEFAULT     ABS _GLOBAL_OFFSET_TABLE_
+      32 0000162c     16 OBJECT  GLOBAL DEFAULT      15 pointers
+      33 00000000      0 OBJECT  GLOBAL DEFAULT     ABS TEST_2.0
+      34 00000540    144 FUNC    GLOBAL DEFAULT      12 function@@TEST_2.0
+      35 00000000      0 FUNC    WEAK   DEFAULT     UND not_there
+      36 000005e8      0 FUNC    GLOBAL DEFAULT     UND old_function@NEEDED_1.0
+      37 000004e0     28 FUNC    GLOBAL PROTECTED    12 protected_function
+      38 0000163c     64 OBJECT  GLOBAL DEFAULT      15 zeros
+      39 00000000      0 OBJECT  GLOBAL DEFAULT     ABS TEST_1.0
+      40 000005f8      0 FUNC    GLOBAL DEFAULT     UND from_library@NEEDED_2.0
 
-Dynamic section: 27 entries
+Dynamic section: 29 entries
   NEEDED               libneeded.so
   SONAME               libmips.so
   RUNPATH              $ORIGIN/lib
-  HASH                 0x280
-  STRTAB               0x370
-  SYMTAB               0x2c0
+  FINI_ARRAY           0x1618
+  FINI_ARRAYSZ         4 bytes
+  HASH                 0x290
+  STRTAB               0x380
+  SYMTAB               0x2d0
   STRSZ                147 bytes
   SYMENT               16 bytes
-  PLTGOT               0x1610
-  REL                  0x4a8
-  RELSZ                32 bytes
+  PLTGOT               0x1680
+  REL                  0x4b8
+  RELSZ                40 bytes
   RELENT               8 bytes
   MIPS_RLD_VERSION     1
   MIPS_FLAGS           0x2
@@ -130,21 +142,22 @@ Dynamic section: 27 entries
   MIPS_SYMTABNO        11
   MIPS_UNREFEXTNO      20
   MIPS_GOTSYM          0x6
-  VERDEF               0x41c
+  VERDEF               0x42c
   VERDEFNUM            3
   FLAGS                BIND_NOW
   FLAGS_1              NOW
-  VERNEED              0x478
+  VERNEED              0x488
   VERNEEDNUM           1
-  VERSYM               0x404
+  VERSYM               0x414
   NULL                 0x0
 
-Relocations in .rel.dyn: 4
+Relocations in .rel.dyn: 5
   Offset   Info     Type                     Symbol value and name
   00000000 00000000 R_MIPS_NONE
-  000015fc 00000003 R_MIPS_REL32
-  00001600 00000003 R_MIPS_REL32
-  00001604 00000003 R_MIPS_REL32
+  00001618 00000003 R_MIPS_REL32
+  0000162c 00000003 R_MIPS_REL32
+  00001630 00000003 R_MIPS_REL32
+  00001634 00000003 R_MIPS_REL32
 
 Notes in .note.gnu.build-id: 1
   GNU, build ID: 0123456789abcdef
@@ -153,3 +166,6 @@ Hash table .hash: 9 symbols in 3 buckets
   buckets with 1 symbols: 1
   buckets with 3 symbols: 1
   buckets with 5 symbols: 1
+
+Functions called at the end, from the last one, in .fini_array: 1
+  00001618: 000005d0 at_end

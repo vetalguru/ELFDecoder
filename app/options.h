@@ -18,8 +18,14 @@ struct Options
     bool relocations = false;
     bool notes = false;
     bool hashes = false;
+    bool functionArrays = false;
+    /// All of the above.
+    bool all = false;
     /// Show the whole content of the file as characters.
     bool dump = false;
+    /// Names or numbers of sections to show as hexadecimal bytes or as strings.
+    std::vector<std::string> hexSections;
+    std::vector<std::string> textSections;
     bool help = false;
     bool version = false;
     /// "-" is the standard input.

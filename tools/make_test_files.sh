@@ -30,6 +30,8 @@ int second_version(int number)
 {
     return from_library(number) + (not_there ? not_there() : 0) + hidden_function() + *pointers[number & 1];
 }
+__attribute__((constructor)) static void at_start(void) { zeros[2] = 1; }
+__attribute__((destructor)) static void at_end(void) { zeros[2] = 0; }
 __asm__(".symver first_version, function@TEST_1.0");
 __asm__(".symver second_version, function@@TEST_2.0");
 END
@@ -73,6 +75,7 @@ template <typename Type> thread_local Type Counter<Type>::count = 7;
 static int plain() { return 1; }
 extern "C" int (*choose())() { return plain; }
 extern "C" int chosen() __attribute__((ifunc("choose")));
+__attribute__((constructor(101))) static void atStart() { ++Counter<int>::count; }
 int useCounter() { return Counter<int>().next() + static_cast<int>(Counter<long>().next()) + chosen(); }
 END
 (

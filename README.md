@@ -35,7 +35,7 @@ ELFDecoder [options] <file>...
 | Option | Shows |
 | --- | --- |
 | `-h`, `--header` | ELF header; the default if nothing is chosen |
-| `-l`, `--segments` | program headers and the interpreter |
+| `-l`, `--segments` | program headers, the interpreter, and the sections in each segment |
 | `-S`, `--sections` | section headers |
 | `-g`, `--groups` | section groups |
 | `-s`, `--symbols` | symbol tables |
@@ -43,16 +43,20 @@ ELFDecoder [options] <file>...
 | `-r`, `--relocations` | relocations |
 | `-n`, `--notes` | notes: build ID, ABI, package metadata |
 | `-I`, `--hash` | symbol hash tables |
+| `-i`, `--init` | functions called at the start and at the end |
 | `-a`, `--all` | all of the above |
+| `-x`, `--hex=<section>` | a section as hexadecimal bytes |
+| `-p`, `--strings=<section>` | the strings in a section |
 | `-c`, `--dump` | the whole file as characters, control characters by their names: `[DEL]ELF[STX][SOH]` |
 | `-H`, `--help` and `-V`, `--version` | help and version |
 
-The letters are those of `readelf` where it has the same option. `-` stands for the standard input.
+The letters are those of `readelf` where it has the same option. `-` stands for the standard input. A section is given by
+its name or its number, and is unpacked if it is compressed.
 
 The exit code is 0 if everything was decoded, 1 if a file is damaged or cannot be read, and 2 if the arguments are wrong.
 Of a damaged file everything is shown that can be found, and what is wrong is written to the standard error.
 
-The memory needed is limited by the size of a file, the length of the output is not: a forged file can have the same long
+The memory needed is limited by the size of a file and what is packed in it, the length of the output is not: a forged file can have the same long
 name for each of its symbols. Run the program with a limit of time if that matters.
 
 ## What is decoded
@@ -62,12 +66,12 @@ By the chapters of the System V ABI:
 | Chapter | Decoded | Not decoded |
 | --- | --- | --- |
 | ELF header | all fields, also numbers that do not fit and are kept in the first section | meaning of `e_flags`, which each processor defines |
-| Sections | headers, all types and flags, groups, headers of compressed sections | the content itself: it is neither unpacked nor shown |
+| Sections | headers, all types and flags, groups, content, also of compressed sections | |
 | String table | names of sections, symbols, libraries and versions | |
 | Symbol table | all fields, indexes from `SHT_SYMTAB_SHNDX` | |
 | Relocation | `REL`, `RELA` and the compact `RELR` | |
-| Program loading | program headers, interpreter, notes | |
-| Dynamic linking | all tags, hash table | arrays of initialization functions |
+| Program loading | program headers, sections in the segments, interpreter, notes | |
+| Dynamic linking | all tags, hash table, initialization and termination functions | |
 
 The program shows a file, it does not check that the file obeys every rule of the standard.
 

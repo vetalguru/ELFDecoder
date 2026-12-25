@@ -70,11 +70,24 @@ TEST(Options, Long)
     EXPECT_FALSE(options.header);
 }
 
+TEST(Options, Values)
+{
+    const Options options = parseOptions(
+        {"-Sx.text", "-x", ".data", "--hex", "-1", "--strings=a=b", "--strings", "", "-ip", "7", "file"});
+    EXPECT_EQ(options.hexSections, (std::vector<std::string>{".text", ".data", "-1"}));
+    EXPECT_EQ(options.textSections, (std::vector<std::string>{"a=b", "", "7"}));
+    EXPECT_EQ(options.files, std::vector<std::string>{"file"});
+    EXPECT_TRUE(options.sections && options.functionArrays);
+    EXPECT_FALSE(options.header);
+    EXPECT_FALSE(parseOptions({"-x", "1", "file"}).header);
+}
+
 TEST(Options, All)
 {
     const Options options = parseOptions({"-a", "a"});
     EXPECT_TRUE(options.header && options.segments && options.sections && options.groups && options.symbols &&
-                options.dynamic && options.relocations && options.notes && options.hashes);
+                options.dynamic && options.relocations && options.notes && options.hashes &&
+                options.functionArrays);
     EXPECT_FALSE(options.dump);
 }
 
@@ -95,6 +108,9 @@ TEST(Options, Wrong)
     EXPECT_THROW(parseOptions({"-x", "a"}), UsageError);
     EXPECT_THROW(parseOptions({"-ax", "a"}), UsageError);
     EXPECT_THROW(parseOptions({"--sym", "a"}), UsageError);
+    EXPECT_THROW(parseOptions({"--all=1", "a"}), UsageError);
+    EXPECT_THROW(parseOptions({"a", "-x"}), UsageError);
+    EXPECT_THROW(parseOptions({"a", "--strings"}), UsageError);
 }
 
 TEST(App, Help)
@@ -162,7 +178,7 @@ TEST(App, EmptyFile)
     EXPECT_TRUE(
         result.out.ends_with("Program headers: 0\n\nSections: 0\n\nSection groups: 0\n\nSymbols: none\n\n"
                              "Dynamic section: 0 entries\n\nRelocations: none\n\nNotes: none\n\n"
-                             "Hash tables: none\n"));
+                             "Hash tables: none\n\nFunctions called at the start and at the end: none\n"));
 }
 
 /// The same problem is found for symbols and for relocations, but shown once.
@@ -224,6 +240,45 @@ TEST(App, HarmfulNames)
     EXPECT_TRUE(contains(result.err, "the hash table \"hash\\x1b\" is damaged"));
 }
 
+TEST(App, SectionContent)
+{
+    ElfBuilder builder;
+    builder.section({.name = ".same", .content = bytes({"\0one\0\0two\x1b[1m\0end", 17}), .address = 0x1230});
+    builder.section({.name = ".same", .content = bytes("0123456789abcdef")});
+    const Result hex = runWith({"-x", ".same", "-"}, builder);
+    EXPECT_EQ(hex.code, 0);
+    EXPECT_EQ(hex.out, "Content of .same: 17 bytes\n"
+                       "  0x00001230 006f6e65 00007477 6f1b5b31 6d00656e .one..two.[1m.en\n"
+                       "  0x00001240 64                                  d\n"
+                       "Content of .same: 16 bytes\n"
+                       "  0x00000000 30313233 34353637 38396162 63646566 0123456789abcdef\n");
+    const Result text = runWith({"-p", "1", "-"}, builder);
+    EXPECT_EQ(text.out, "Strings in .same: 17 bytes\n"
+                        "  [     1] one\n  [     6] two\\x1b[1m\n  [     e] end\n");
+    const Result both = runWith({"--hex=2", "--strings=2", "-"}, builder);
+    EXPECT_TRUE(contains(both.out, "abcdef\n\nStrings in .same"));
+    for(const std::string name : {"9", "1x", "", ".none"})
+    {
+        const Result wrong = runWith({"-x", name, "-"}, builder);
+        EXPECT_EQ(wrong.code, name.empty() ? 0 : 1);
+        EXPECT_EQ(wrong.err,
+                  name.empty() ? "" : "ELFDecoder: standard input: there is no section \"" + name + "\"\n");
+    }
+}
+
+TEST(App, PackedContent)
+{
+    const std::string object = std::string(ELFDECODER_TEST_DATA) + "/x86_64.o";
+    const Result result = run({"-p.debug_str", object});
+    EXPECT_EQ(result.code, 0);
+    EXPECT_TRUE(result.out.starts_with("Strings in .debug_str: ")) << result.out;
+    EXPECT_TRUE(contains(result.out, " in the file\n"));
+    EXPECT_TRUE(contains(result.out, "useCounter"));
+    ElfBuilder builder;
+    builder.section({.name = "wrong", .content = bytes("1"), .flags = elf::section_flag::compressed});
+    EXPECT_EQ(runWith({"-x1", "-"}, builder).code, 1);
+}
+
 TEST(App, Dump)
 {
     const Result result = run({"--dump", sample});
@@ -261,5 +316,7 @@ TEST(App, Interpreter)
     const auto path = builder.section({.name = ".interp", .content = bytes(std::string_view("/ld\n\0", 5))});
     builder.segment(elf::segment_type::interpreter, path);
     const Result result = runWith({"-l", "-"}, builder);
-    EXPECT_TRUE(result.out.ends_with("Interpreter: /ld\\x0a\n")) << result.out;
+    EXPECT_TRUE(
+        contains(result.out, "Interpreter: /ld\\x0a\nSections in the segments:\n    0 INTERP .interp\n"))
+        << result.out;
 }

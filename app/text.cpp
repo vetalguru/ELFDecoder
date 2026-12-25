@@ -1,5 +1,6 @@
 #include "text.h"
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstddef>
@@ -100,6 +101,32 @@ std::string dumpText(std::string_view content)
         }
     }
     return result + "\n";
+}
+
+std::string hexText(std::span<const std::uint8_t> bytes, std::uint64_t address)
+{
+    constexpr std::size_t width = 16;
+    std::string result;
+    result.reserve((bytes.size() / width + 1) * 65);
+    while(!bytes.empty())
+    {
+        const auto row = bytes.first(std::min(width, bytes.size()));
+        std::string characters;
+        result += std::format("  {:#010x} ", address);
+        for(std::size_t i = 0; i < width; ++i)
+        {
+            result += i < row.size() ? std::format("{:02x}", row[i]) : "  ";
+            result += i % 4 == 3 ? " " : "";
+        }
+        for(const std::uint8_t byte : row)
+        {
+            characters += byte >= 0x20 && byte < 0x7f ? static_cast<char>(byte) : '.';
+        }
+        result += characters + "\n";
+        bytes = bytes.subspan(row.size());
+        address += row.size();
+    }
+    return result;
 }
 
 } // namespace app

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `--hex` and `--strings` show the content of a section. Compressed sections are unpacked: zlib and Zstandard, without a
+  library for it.
+- `--init` shows the functions that are called at the start and at the end, with their names.
+- `--segments` shows which sections are in each segment.
+- Names for all machine numbers of the standard.
+
 ## 0.2.0
 
 The first version that decodes ELF files. Before, the program printed three fields of one built-in sample, and the library
