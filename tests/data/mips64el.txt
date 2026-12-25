@@ -7,7 +7,7 @@ ELF header
   Machine:              MIPS
   Version:              1
   Entry point:          0x0
-  Flags:                0x80000007
+  Flags:                0x80000007, noreorder, pic, cpic, mips64r2
   Header size:          64 bytes
   Program headers:      7 of 56 bytes at offset 64
   Section headers:      22 of 64 bytes at offset 3960
@@ -165,3 +165,23 @@ Hash table .hash: 9 symbols in 3 buckets
 
 Functions called at the end, from the last one, in .fini_array: 1
   0000000000001868: 0000000000000820 at_end
+
+Attributes in .MIPS.abiflags by MIPS ABI flags: 11
+  Version: 0
+  ISA level: 64
+  ISA revision: 2
+  GPR size: 64
+  CPR1 size: 64
+  CPR2 size: 0
+  FP ABI: Hard float (double precision)
+  ISA extension: None
+  ASEs: 0
+  Flags 1: 0x1
+  Flags 2: 0x0
+Attributes in .MIPS.options by MIPS register information: 6
+  General registers: 0xb203001f
+  Coprocessor 0 registers: 0x0
+  Coprocessor 1 registers: 0x0
+  Coprocessor 2 registers: 0x0
+  Coprocessor 3 registers: 0x0
+  gp value: 0x98d0

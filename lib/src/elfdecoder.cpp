@@ -28,49 +28,6 @@ public:
     using std::runtime_error::runtime_error;
 };
 
-std::vector<std::uint8_t> readFile(const std::string& path)
-{
-    std::error_code problem;
-    const std::filesystem::file_status status = std::filesystem::status(path, problem);
-    if(!std::filesystem::exists(status))
-    {
-        throw FormatError(problem ? problem.message() : "No such file or directory");
-    }
-    if(std::filesystem::is_directory(status))
-    {
-        throw FormatError("Is a directory");
-    }
-    if(std::filesystem::is_character_file(status) || std::filesystem::is_block_file(status))
-    {
-        throw FormatError("Is a device");
-    }
-
-    errno = 0;
-    std::ifstream file(path, std::ios::binary);
-    if(!file)
-    {
-        throw FormatError(std::generic_category().message(errno));
-    }
-    std::vector<std::uint8_t> content;
-    // Only a hint: a pipe has no size, and a file can grow. It also refuses a file that is too large before
-    // reading it.
-    const std::uintmax_t size = std::filesystem::file_size(path, problem);
-    if(!problem)
-    {
-        content.reserve(static_cast<std::size_t>(std::min<std::uintmax_t>(size, content.max_size())));
-    }
-    std::array<char, 65536> buffer{};
-    while(file.read(buffer.data(), buffer.size()), file.gcount() > 0)
-    {
-        content.insert(content.end(), buffer.begin(), buffer.begin() + file.gcount());
-    }
-    if(file.bad())
-    {
-        throw FormatError("Cannot read the file");
-    }
-    return content;
-}
-
 /// Number of whole entries of a header table that are inside of the file.
 std::uint64_t countEntries(Bytes content, std::uint64_t offset, std::uint64_t entrySize, std::uint64_t count,
                            std::string_view table, Warnings& warnings)
@@ -115,14 +72,9 @@ bool ElfDecoder::open(const std::string& path)
     {
         return parse(readFile(path));
     }
-    catch(const FormatError& problem)
+    catch(const ReadError& problem)
     {
         return fail(problem.what());
-    }
-    catch(const std::exception&)
-    {
-        // std::bad_alloc, or std::length_error if it does not even fit into the address space.
-        return fail("The file is too large");
     }
 }
 

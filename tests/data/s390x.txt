@@ -168,3 +168,5 @@ Hash table .gnu.hash (GNU): 6 symbols in 3 buckets
 
 Functions called at the end, from the last one, in .fini_array: 1
   0000000000001dc0: 00000000000006b0 at_end
+
+Attributes: none

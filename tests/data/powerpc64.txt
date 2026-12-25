@@ -7,7 +7,7 @@ ELF header
   Machine:              PowerPC64
   Version:              1
   Entry point:          0x0
-  Flags:                0x1
+  Flags:                0x1, abiv1
   Header size:          64 bytes
   Program headers:      6 of 56 bytes at offset 64
   Section headers:      23 of 64 bytes at offset 5816
@@ -188,3 +188,5 @@ Hash table .gnu.hash (GNU): 6 symbols in 3 buckets
 
 Functions called at the end, from the last one, in .fini_array: 1
   0000000000001c20: 0000000000001e88 at_end
+
+Attributes: none

@@ -76,12 +76,14 @@ void printHeader(const ElfDecoder& file, std::ostream& out, Warnings& warnings)
     line(out, "  Magic:                {}", magic);
     line(out, "  Class:                {}", is64 ? "ELF64" : "ELF32");
     line(out, "  Data encoding:        {}", big ? "big endian" : "little endian");
-    line(out, "  OS/ABI:               {}, version {}", elf::osAbiName(header.osAbi), header.abiVersion);
+    line(out, "  OS/ABI:               {}, version {}", elf::osAbiName(header.osAbi, header.machine),
+         header.abiVersion);
     line(out, "  Type:                 {}", type);
     line(out, "  Machine:              {}", elf::machineName(header.machine));
     line(out, "  Version:              {}", header.version);
     line(out, "  Entry point:          {:#x}", header.entry);
-    line(out, "  Flags:                {:#x}", header.flags);
+    const std::string flags = elf::processorFlags(header.flags, header.machine);
+    line(out, "  Flags:                {:#x}{}{}", header.flags, flags.empty() ? "" : ", ", flags);
     line(out, "  Header size:          {} bytes", header.headerSize);
     line(out, "  Program headers:      {} of {} bytes at offset {}", header.segmentCount,
          header.segmentEntrySize, header.segmentsOffset);
@@ -296,6 +298,10 @@ void printNotes(const ElfDecoder& file, std::ostream& out, Warnings& warnings)
         {
             line(out, "  {}, {}: {}", printable(note.owner), elf::noteTypeName(note, file.header().type),
                  printable(elf::noteText(note, file.header())));
+            for(const std::string& detail : elf::noteDetails(note, file.header()))
+            {
+                line(out, "      {}", printable(detail));
+            }
         }
     }
 }
@@ -351,6 +357,31 @@ void printFunctionArrays(const ElfDecoder& file, std::ostream& out, Warnings& wa
         {
             line(out, "  {:0{}x}: {:0{}x} {}", function.place, width, function.address, width,
                  printable(function.name));
+        }
+    }
+}
+
+void printAttributes(const ElfDecoder& file, std::ostream& out, Warnings& warnings)
+{
+    using Scope = elf::AttributeGroup::Scope;
+    const auto groups = file.attributes(warnings);
+    if(groups.empty())
+    {
+        line(out, "Attributes: none");
+    }
+    for(const elf::AttributeGroup& group : groups)
+    {
+        std::string indexes;
+        for(const std::uint64_t index : group.indexes)
+        {
+            indexes += " " + std::to_string(index);
+        }
+        const std::string_view scope = group.scope == Scope::Section ? " for sections" : " for symbols";
+        line(out, "Attributes in {} by {}{}{}: {}", printable(group.section), printable(group.vendor),
+             group.scope == Scope::File ? "" : scope, indexes, group.attributes.size());
+        for(const elf::Attribute& attribute : group.attributes)
+        {
+            line(out, "  {}", printable(elf::attributeText(attribute, group.vendor, file.header().machine)));
         }
     }
 }
@@ -465,23 +496,57 @@ struct Part
     void (*print)(const ElfDecoder&, std::ostream&, Warnings&);
 };
 
+constexpr auto parts = std::to_array<Part>({
+    {&Options::dump, printDump},
+    {&Options::header, printHeader},
+    {&Options::segments, printSegments},
+    {&Options::sections, printSections},
+    {&Options::groups, printGroups},
+    {&Options::symbols, printSymbols},
+    {&Options::dynamic, printDynamic},
+    {&Options::relocations, printRelocations},
+    {&Options::notes, printNotes},
+    {&Options::hashes, printHashes},
+    {&Options::functionArrays, printFunctionArrays},
+    {&Options::attributes, printAttributes},
+});
+
 } // namespace
+
+bool showsParts(const Options& options)
+{
+    return !options.hexSections.empty() || !options.textSections.empty() ||
+           std::ranges::any_of(parts,
+                               [&](const Part& part)
+                               {
+                                   return options.*part.chosen;
+                               });
+}
+
+void printArchive(const elf::Archive& archive, std::ostream& out)
+{
+    line(out, "Members: {}{}", archive.members().size(),
+         archive.isThin() ? ", their content is in other files" : "");
+    if(!archive.members().empty())
+    {
+        line(out, "  {:<10} {:<10} {:<6} Name", "Offset", "Size", "Mode");
+    }
+    for(const elf::ArchiveMember& member : archive.members())
+    {
+        line(out, "  {:#010x} {:<10} {:<6o} {}", member.offset, member.size, member.mode,
+             printable(member.name));
+    }
+    line(out, "Symbol index: {}", archive.symbols().size());
+    for(const elf::ArchiveSymbol& symbol : archive.symbols())
+    {
+        const elf::ArchiveMember* const member = archive.findMember(symbol.member);
+        line(out, "  {} in {}", printable(symbol.name),
+             member != nullptr ? printable(member->name) : "<corrupt>");
+    }
+}
 
 void print(const ElfDecoder& file, const Options& options, std::ostream& out, Warnings& warnings)
 {
-    static constexpr auto parts = std::to_array<Part>({
-        {&Options::dump, printDump},
-        {&Options::header, printHeader},
-        {&Options::segments, printSegments},
-        {&Options::sections, printSections},
-        {&Options::groups, printGroups},
-        {&Options::symbols, printSymbols},
-        {&Options::dynamic, printDynamic},
-        {&Options::relocations, printRelocations},
-        {&Options::notes, printNotes},
-        {&Options::hashes, printHashes},
-        {&Options::functionArrays, printFunctionArrays},
-    });
     Separator separator(out);
     for(const Part& part : parts)
     {

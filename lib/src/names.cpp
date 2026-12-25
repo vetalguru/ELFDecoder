@@ -99,6 +99,8 @@ constexpr auto machineSegmentTypes = std::to_array<MachineName>({
     {machine::mips, 0x70000003, "ABIFLAGS"},
     {machine::paRisc, 0x70000000, "PARISC_ARCHEXT"},
     {machine::paRisc, 0x70000001, "PARISC_UNWIND"},
+    {machine::tiC6000, 0x70000003, "C6000_ATTRIBUTES"},
+    {machine::msp430, 0x70000003, "MSP430_ATTRIBUTES"},
     {machine::riscV, 0x70000003, "RISCV_ATTRIBUTES"},
 });
 
@@ -349,7 +351,7 @@ bool isCount(std::uint64_t tag, std::uint16_t machine)
 
 } // namespace
 
-std::string osAbiName(std::uint8_t osAbi)
+std::string osAbiName(std::uint8_t osAbi, std::uint16_t machine)
 {
     static constexpr auto names = std::to_array<Name>({
         {0, "System V"},
@@ -372,7 +374,18 @@ std::string osAbiName(std::uint8_t osAbi)
         {97, "ARM"},
         {255, "standalone"},
     });
-    return nameOrNumber(findName(names, osAbi), osAbi);
+    // From 64 on the meaning depends on the machine.
+    static constexpr auto machineNames = std::to_array<MachineName>({
+        {machine::arm, 64, "ARM EABI"},
+        {machine::arm, 65, "ARM FDPIC"},
+        {machine::tiC6000, 64, "bare-metal TMS320C6000"},
+        {machine::tiC6000, 65, "Linux TMS320C6000"},
+        {machine::amdGpu, 64, "AMD HSA"},
+        {machine::amdGpu, 65, "AMD PAL"},
+        {machine::amdGpu, 66, "AMD Mesa3D"},
+    });
+    const std::string_view name = findName(machineNames, osAbi, machine);
+    return nameOrNumber(name.empty() ? findName(names, osAbi) : name, osAbi);
 }
 
 std::string fileTypeName(std::uint16_t type)
@@ -399,7 +412,9 @@ std::string segmentFlags(std::uint32_t flags)
     result += (flags & 4U) != 0 ? 'R' : '-';
     result += (flags & 2U) != 0 ? 'W' : '-';
     result += (flags & 1U) != 0 ? 'X' : '-';
-    return result;
+    // The others belong to the system or to the processor.
+    const std::uint32_t others = flags & ~7U;
+    return others != 0 ? std::format("{}+{:#x}", result, others) : result;
 }
 
 std::string sectionTypeName(std::uint32_t type, std::uint16_t machine)

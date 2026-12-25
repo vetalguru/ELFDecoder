@@ -6,8 +6,11 @@
 #include <format>
 #include <iterator>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 #include "build_version.h"
+#include "elfarchive.h"
 #include "elfdecoder.h"
 #include "options.h"
 #include "printer.h"
@@ -19,42 +22,128 @@ namespace app
 namespace
 {
 
-/// Shows one file. Returns false if it could not be decoded completely.
-bool show(const std::string& path, const Options& options, const Streams& streams)
+/// The whole content of a file. Throws std::runtime_error.
+std::vector<std::uint8_t> readAll(const std::string& path, std::istream& in)
 {
-    const bool standardInput = path == "-";
-    const std::string name = standardInput ? "standard input" : printable(path);
-    elf::ElfDecoder file;
-    if(standardInput)
+    return path == "-" ? std::vector<std::uint8_t>(std::istreambuf_iterator<char>(in),
+                                                   std::istreambuf_iterator<char>())
+                       : elf::readFile(path);
+}
+
+/// Shows files one after another.
+class Viewer
+{
+public:
+    Viewer(const Options& options, const Streams& streams)
+        : m_options(options)
+        , m_streams(streams)
     {
-        file.parse({std::istreambuf_iterator<char>(streams.in), std::istreambuf_iterator<char>()});
-    }
-    else
-    {
-        file.open(path);
-    }
-    if(!file.isParsed())
-    {
-        streams.err << std::format("ELFDecoder: {}: {}\n", name, file.error());
-        return false;
     }
 
-    if(options.files.size() > 1)
+    /// Shows one file, or every file in an archive.
+    void show(const std::string& path)
     {
-        streams.out << (path == options.files.front() ? "" : "\n") << "File: " << name << '\n';
+        const std::string name = path == "-" ? "standard input" : printable(path);
+        try
+        {
+            std::vector<std::uint8_t> content = readAll(path, m_streams.in);
+            if(elf::Archive::isArchive(content))
+            {
+                showArchive(name, std::move(content));
+            }
+            else if(m_options.archive)
+            {
+                report(name, "Not a static library");
+            }
+            else
+            {
+                showFile(name, std::move(content), m_options.files.size() > 1);
+            }
+        }
+        catch(const elf::ReadError& problem)
+        {
+            report(name, problem.what());
+        }
     }
-    elf::Warnings warnings = file.warnings();
-    print(file, options, streams.out, warnings);
-    // The same table can be needed for several parts.
-    std::ranges::sort(warnings);
-    const auto repeated = std::ranges::unique(warnings);
-    warnings.erase(repeated.begin(), repeated.end());
-    for(const std::string& warning : warnings)
+
+    /// Whether everything could be decoded.
+    [[nodiscard]] bool isComplete() const { return m_complete; }
+
+private:
+    void report(const std::string& name, const std::string& problem)
     {
-        streams.err << std::format("ELFDecoder: {}: {}\n", name, printable(warning));
+        m_streams.err << std::format("ELFDecoder: {}: {}\n", name, printable(problem));
+        m_complete = false;
     }
-    return warnings.empty();
-}
+
+    void showName(const std::string& name)
+    {
+        m_streams.out << (m_first ? "" : "\n") << "File: " << name << '\n';
+        m_first = false;
+    }
+
+    void showFile(const std::string& name, std::vector<std::uint8_t> content, bool withName)
+    {
+        elf::ElfDecoder file;
+        if(!file.parse(std::move(content)))
+        {
+            report(name, file.error());
+            return;
+        }
+        if(withName)
+        {
+            showName(name);
+        }
+        elf::Warnings warnings = file.warnings();
+        print(file, m_options, m_streams.out, warnings);
+        // The same table can be needed for several parts.
+        std::ranges::sort(warnings);
+        const auto repeated = std::ranges::unique(warnings);
+        warnings.erase(repeated.begin(), repeated.end());
+        for(const std::string& warning : warnings)
+        {
+            report(name, warning);
+        }
+    }
+
+    void showArchive(const std::string& name, std::vector<std::uint8_t> content)
+    {
+        elf::Archive archive;
+        archive.parse(std::move(content));
+        for(const std::string& warning : archive.warnings())
+        {
+            report(name, warning);
+        }
+        if(m_options.archive)
+        {
+            if(m_options.files.size() > 1)
+            {
+                showName(name);
+            }
+            printArchive(archive, m_streams.out);
+            m_first = false;
+        }
+        if(!showsParts(m_options))
+        {
+            return;
+        }
+        if(archive.isThin())
+        {
+            report(name, "a thin archive has only the names of its files, decode them instead");
+            return;
+        }
+        for(const elf::ArchiveMember& member : archive.members())
+        {
+            showFile(std::format("{}({})", name, printable(member.name)),
+                     {member.content.begin(), member.content.end()}, true);
+        }
+    }
+
+    const Options& m_options;
+    const Streams& m_streams;
+    bool m_first = true;
+    bool m_complete = true;
+};
 
 } // namespace
 
@@ -75,17 +164,17 @@ int run(const std::vector<std::string>& arguments, const Streams& streams)
             streams.out << (options.help ? helpText() : "ELFDecoder " + versionText() + "\n");
             return 0;
         }
-        bool complete = true;
+        Viewer viewer(options, streams);
         for(const std::string& path : options.files)
         {
-            complete = show(path, options, streams) && complete;
+            viewer.show(path);
         }
         if(!streams.out.flush())
         {
             streams.err << "ELFDecoder: cannot write the output\n";
             return 1;
         }
-        return complete ? 0 : 1;
+        return viewer.isComplete() ? 0 : 1;
     }
     catch(const UsageError& problem)
     {

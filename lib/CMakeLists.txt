@@ -1,5 +1,9 @@
 add_library(elfdecoder
+    src/attribute_names.cpp
+    src/archive.cpp
+    src/attributes.cpp
     src/content.cpp
+    src/core_notes.cpp
     src/dynamic.cpp
     src/elfdecoder.cpp
     src/function_arrays.cpp
@@ -11,6 +15,8 @@ add_library(elfdecoder
     src/note_names.cpp
     src/notes.cpp
     src/relocation_names.cpp
+    src/processor_flags.cpp
+    src/read_file.cpp
     src/relocate.cpp
     src/relocations.cpp
     src/symbols.cpp
@@ -37,7 +43,7 @@ configure_package_config_file(${PROJECT_SOURCE_DIR}/cmake/elfdecoder-config.cmak
 write_basic_package_version_file(elfdecoder-config-version.cmake COMPATIBILITY SameMinorVersion)
 install(TARGETS elfdecoder EXPORT elfdecoder-targets)
 install(EXPORT elfdecoder-targets NAMESPACE elfdecoder:: DESTINATION ${package_dir})
-install(FILES inc/elfconstants.h inc/elfdecoder.h inc/elfnames.h
+install(FILES inc/elfarchive.h inc/elfconstants.h inc/elfdecoder.h inc/elfnames.h
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/elfdecoder)
 install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/elfdecoder-config.cmake

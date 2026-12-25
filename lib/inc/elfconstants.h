@@ -30,9 +30,13 @@ inline constexpr std::uint16_t arm = 40;
 inline constexpr std::uint16_t sh = 42;
 inline constexpr std::uint16_t sparcV9 = 43;
 inline constexpr std::uint16_t amd64 = 62;
+inline constexpr std::uint16_t avr = 83;
 inline constexpr std::uint16_t arcCompact = 93;
+inline constexpr std::uint16_t msp430 = 105;
+inline constexpr std::uint16_t tiC6000 = 140;
 inline constexpr std::uint16_t aarch64 = 183;
 inline constexpr std::uint16_t arcCompact2 = 195;
+inline constexpr std::uint16_t amdGpu = 224;
 inline constexpr std::uint16_t riscV = 243;
 inline constexpr std::uint16_t loongArch = 258;
 /// Not assigned by the ABI, but it is what every Alpha system uses.

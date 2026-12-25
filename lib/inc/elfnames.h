@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "elfdecoder.h"
 
@@ -11,12 +12,14 @@
 namespace elf
 {
 
-std::string osAbiName(std::uint8_t osAbi);
+std::string osAbiName(std::uint8_t osAbi, std::uint16_t machine);
 std::string fileTypeName(std::uint16_t type);
 std::string machineName(std::uint16_t machine);
+/// What the flags in the ELF header say, which each processor defines. Empty if there are none.
+std::string processorFlags(std::uint32_t flags, std::uint16_t machine);
 
 std::string segmentTypeName(std::uint32_t type, std::uint16_t machine);
-/// Three characters, like "R-X".
+/// Three characters, like "R-X", and a number for the flags of the system or the processor.
 std::string segmentFlags(std::uint32_t flags);
 
 std::string sectionTypeName(std::uint32_t type, std::uint16_t machine);
@@ -38,7 +41,13 @@ std::string dynamicValueText(const DynamicEntry& entry, std::uint16_t machine);
 std::string relocationTypeName(std::uint32_t type, std::uint16_t machine);
 
 std::string noteTypeName(const Note& note, std::uint16_t fileType);
-/// What a note says, for the notes of GNU, Go and systemd. Hexadecimal bytes for others.
+/// What a note says, if it is one of the usual ones. Hexadecimal bytes for others.
 std::string noteText(const Note& note, const FileHeader& header);
+/// More lines for a note in a core dump: registers, mapped files and so on.
+std::vector<std::string> noteDetails(const Note& note, const FileHeader& header);
+
+/// Name and value of an attribute, like "Tag_CPU_arch: v7". The value is a number if its meaning is not
+/// known.
+std::string attributeText(const Attribute& attribute, std::string_view vendor, std::uint16_t machine);
 
 } // namespace elf

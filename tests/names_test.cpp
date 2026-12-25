@@ -7,9 +7,9 @@ namespace machine = elf::machine;
 
 TEST(Names, Header)
 {
-    EXPECT_EQ(elf::osAbiName(0), "System V");
-    EXPECT_EQ(elf::osAbiName(3), "GNU/Linux");
-    EXPECT_EQ(elf::osAbiName(200), "0xc8");
+    EXPECT_EQ(elf::osAbiName(0, machine::amd64), "System V");
+    EXPECT_EQ(elf::osAbiName(3, machine::amd64), "GNU/Linux");
+    EXPECT_EQ(elf::osAbiName(200, machine::amd64), "0xc8");
     EXPECT_EQ(elf::fileTypeName(elf::file_type::core), "CORE (core dump)");
     EXPECT_EQ(elf::fileTypeName(0xfe00), "0xfe00");
     EXPECT_EQ(elf::machineName(machine::riscV), "RISC-V");
@@ -26,7 +26,7 @@ TEST(Names, Segments)
     EXPECT_EQ(elf::segmentTypeName(0x70000001, machine::amd64), "0x70000001");
     EXPECT_EQ(elf::segmentFlags(0), "---");
     EXPECT_EQ(elf::segmentFlags(5), "R-X");
-    EXPECT_EQ(elf::segmentFlags(0xfffffff2), "-W-");
+    EXPECT_EQ(elf::segmentFlags(0xfffffff2), "-W-+0xfffffff0");
 }
 
 TEST(Names, Sections)
@@ -159,9 +159,24 @@ TEST(Names, Notes)
         {"GNU", 5, property(writer, 0xc0000000, 3), "properties", "0xc0000000: 03000000"},
         {"GNU", 5, property(writer, 0xc0000002, 3), "properties", "0xc0000002: 03000000", machine::aarch64},
         {"GNU", 5, Writer(writer).u32(0xc0000002).u32(0), "properties", "0xc0000002: "},
+        {"GNU", 5, property(writer, 0xc0000000, 5), "properties",
+         "RISC-V feature: CFI_LP_UNLABELED CFI_LP_FUNC_SIG", machine::riscV},
+        {"GNU", 5, property(writer, 0xb0008000, 1), "properties", "needed: indirect external access"},
+        {"GNU", 5, Writer(writer).u32(1).u32(8).u64(0x100000).u32(2).u32(0), "properties",
+         "stack size: 0x100000, no copy on protected"},
+        {"GNU", 5, property(writer, 1, 3), "properties", "0x1: 03000000"},
+        {"GNU", 5, property(writer, 2, 3), "properties", "0x2: 03000000"},
+        {"stapsdt", 3, Content(23), "SystemTap probe", "0000000000000000000000000000000000000000000000"},
+        {"stapsdt", 3, Content(26, 1), "SystemTap probe",
+         "0101010101010101010101010101010101010101010101010101"},
+        {"stapsdt", 3,
+         join({Writer(writer).u64(0x10).u64(0x20).u64(0x30), bytes({"libc\0probe\0"
+                                                                    "8@%rax\0",
+                                                                    18})}),
+         "SystemTap probe", "libc:probe at 0x10, base 0x20, semaphore 0x30, arguments: 8@%rax"},
         // The size is wrong, so the bytes are shown.
         {"GNU", 5, Writer(writer).u32(2).u32(9), "properties", "0200000009000000"},
-        {"CORE", 1, Content(336), "PRSTATUS", "336 bytes", machine::amd64, elf::file_type::core},
+        {"CORE", 1, Content(336), "PRSTATUS", "thread 0, signal 0", machine::amd64, elf::file_type::core},
         {"LINUX", 0x202, Content(5), "X86_XSTATE", "5 bytes", machine::amd64, elf::file_type::core},
         {"GNU", 3, Content(5), "0x3", "5 bytes", machine::amd64, elf::file_type::core},
     };

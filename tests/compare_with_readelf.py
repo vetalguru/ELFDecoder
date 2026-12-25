@@ -12,13 +12,13 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
 from collections.abc import Iterator
 from concurrent.futures import ProcessPoolExecutor
 from itertools import zip_longest
 from pathlib import Path
 
-BATCH = 40
+# A static library has many files in it.
+BATCH = 4
 # readelf shows the name of an indirect function in place of its address.
 INDIRECT = "indirect "
 # For these two readelf explains the addend instead of showing the symbol.
@@ -37,10 +37,12 @@ def run(command: list[str]) -> str:
     return re.sub(r"([^\s\[\]]{250})[^\s\[\]]+", r"\1", text)
 
 
-def split_files(output: str) -> dict[str, list[str]]:
-    """Both programs write "File: <name>" before each of several files."""
+def split_files(output: str) -> list[tuple[str, list[str]]]:
+    """Both programs write "File: <name>" before each of several files, and before each one in a static library."""
     parts = re.split(r"^File: (.*)\n", output, flags=re.MULTILINE)
-    return {name: text.split("\n") for name, text in zip(parts[1::2], parts[2::2], strict=True)}
+    files = [(name, text.split("\n")) for name, text in zip(parts[1::2], parts[2::2], strict=True)]
+    # readelf also names the files that it cannot show.
+    return [(name, lines) for name, lines in files if any(line.lower().startswith("elf header") for line in lines)]
 
 
 def number(text: str) -> int:
@@ -62,6 +64,8 @@ def read_ours(lines: list[str]) -> Facts:
             if match := re.match(r"(Symbols|Relocations|Notes) in (.*?)(?: for .*)?: \d+", line):
                 facts.setdefault(match[1], [])
                 facts[match[1]].append(f"table {match[2]}")
+            elif match := re.match(r"Attributes in .* by (aeabi|riscv|gnu|ARC)(.*?):? \d+", line):
+                facts.setdefault("Attributes", []).append((match[1], match[2]))
             elif match := re.match(r"Interpreter: (.*)", line):
                 facts["Interpreter"] = [match[1]]
             elif match := re.match(r"Hash table (.*?)(?: \(GNU\))?: \d+ symbols in (\d+) buckets", line):
@@ -123,6 +127,8 @@ def read_ours(lines: list[str]) -> Facts:
         elif part.startswith("Notes in"):
             if match := re.match(r"  (.*?), (.*?): (.*)", line):
                 facts["Notes"].append((match[1], match[2], match[3]))
+        elif re.match(r"Attributes in .* by (aeabi|riscv|gnu|ARC)", part):
+            facts["Attributes"].append(line.strip())
         elif part.startswith("Hash table") and (match := re.match(r"  buckets with (\d+) symbols: (\d+)", line)):
             facts["Hash"].append((int(match[1]), int(match[2])))
     return facts
@@ -135,7 +141,7 @@ def read_header(lines: list[str]) -> Iterator[tuple[str, str]]:
         "Class": raw["Class"],
         "Data encoding": raw["Data"].split(", ")[1],
         "Entry point": raw["Entry point address"],
-        "Flags": raw["Flags"].split(",")[0],
+        "Flags": raw["Flags"],
         "Header size": raw["Size of this header"].replace("(bytes)", "bytes"),
         "Type": raw["Type"].split(" (")[0],
         "Machine": raw["Machine"],
@@ -206,6 +212,8 @@ def read_theirs(lines: list[str]) -> Facts:
                 facts.setdefault("Notes", []).append(f"table {match[1]}")
             elif match := re.match(r"(COMDAT )?group section \[ *\d+\] `(.*)' \[(.*)\] contains", line):
                 facts.setdefault("Groups", []).append((match[2], match[3], bool(match[1])))
+            elif match := re.match(r"Attribute Section: (.*)", line):
+                facts.setdefault("Attributes", []).append((match[1], ""))
             elif match := re.match(r"Histogram for (?:`(.*)' )?bucket list length \(total of (\d+) bucket", line):
                 facts.setdefault("Hash", []).append((match[1] or ".hash", int(match[2])))
             continue
@@ -254,6 +262,8 @@ def read_theirs(lines: list[str]) -> Facts:
                 end = next(i for i in range(index + 1, len(lines)) if not re.match(r"  ? ?\s", lines[i]))
                 text = [following for following in lines[index + 1 : end] if not re.match(r"  \S", following)]
                 facts["Notes"].append(read_note([line, *text]))
+        elif part == "File Attributes" and line.startswith("  "):
+            facts["Attributes"].append(re.sub(r"(stack_align: \d+)-bytes", r"\1", line.strip()))
         elif part.startswith("Histogram") and (match := re.match(r" +(\d+) +(\d+) +\(", line)):
             facts["Hash"].append((int(match[1]), int(match[2])))
     facts["Header"] = list(read_header(header))
@@ -355,20 +365,21 @@ def normalize(facts: Facts) -> Facts:
         "Relocations": [normalize_relocation(entry) for entry in facts.get("Relocations", [])],
         "Notes": [normalize_note(note) for note in facts.get("Notes", [])],
         "Hash": normalize_hashes(facts.get("Hash", [])),
+        "Attributes": facts.get("Attributes", []),
     }
 
 
 def compare(job: tuple[str, str, list[str]]) -> tuple[int, list[str]]:
     program, readelf, paths = job
     # An extra name makes sure that there are several files, so that both programs show their names.
-    ours = split_files(run([program, "--all", *paths, paths[0]]))
-    theirs = split_files(run([readelf, "-W", "-h", "-l", "-S", "-g", "-s", "-d", "-r", "-n", "-I", *paths, paths[0]]))
+    all_files = [*paths, paths[0]]
+    ours = split_files(run([program, "--all", *all_files]))
+    theirs = split_files(run([readelf, "-W", "-h", "-l", "-S", "-g", "-s", "-d", "-r", "-n", "-I", "-A", *all_files]))
     problems = []
-    for path in paths:
-        if path not in ours or path not in theirs:
-            problems.append(f"{path}: shown by only one of the programs")
-            continue
-        our_facts, their_facts = normalize(read_ours(ours[path])), normalize(read_theirs(theirs[path]))
+    if [name for name, _ in ours] != [name for name, _ in theirs]:
+        problems.append(f"{paths[0]} and others: the programs show different files")
+    for (path, our_lines), (_, their_lines) in zip(ours, theirs, strict=False):
+        our_facts, their_facts = normalize(read_ours(our_lines)), normalize(read_theirs(their_lines))
         for part, expected in their_facts.items():
             found = [hide_unknown(ours, theirs) for ours, theirs in zip_longest(our_facts[part], expected)]
             found = found[: len(our_facts[part])]
@@ -377,24 +388,17 @@ def compare(job: tuple[str, str, list[str]]) -> tuple[int, list[str]]:
             pairs = [(a, b) for a, b in zip(found, expected, strict=False) if a != b][:3]
             problems.append(f"{path}: {part}: {len(found)} and {len(expected)} entries")
             problems += [f"    ELFDecoder {a}\n    readelf    {b}" for a, b in pairs]
-    return len(paths), problems
+    return len(ours) - 1, problems
 
 
-def find_files(roots: list[Path], unpacked: Path) -> Iterator[Path]:
+def find_files(roots: list[Path]) -> Iterator[Path]:
     for root in roots:
         candidates = sorted(root.rglob("*")) if root.is_dir() else [root]
         for path in candidates:
-            if not path.is_file() or path.is_symlink():
-                continue
-            with path.open("rb") as file:
-                magic = file.read(8)
-            if magic.startswith(b"\x7fELF"):
-                yield path
-            elif magic == b"!<arch>\n":
-                target = unpacked / str(path).strip("/").replace("/", "_")
-                target.mkdir()
-                subprocess.run(["ar", "x", path.resolve()], cwd=target, check=True)  # noqa: S603, S607
-                yield from (member for member in sorted(target.iterdir()) if member.read_bytes()[:4] == b"\x7fELF")
+            if path.is_file() and not path.is_symlink():
+                with path.open("rb") as file:
+                    if file.read(8).startswith((b"\x7fELF", b"!<arch>\n")):
+                        yield path
 
 
 def main() -> None:
@@ -405,8 +409,8 @@ def main() -> None:
     parser.add_argument("--at-least", type=int, default=1, help="fail if there are fewer files")
     options = parser.parse_args()
 
-    with tempfile.TemporaryDirectory() as unpacked, ProcessPoolExecutor() as pool:
-        files = [str(path) for path in find_files(options.paths, Path(unpacked))]
+    with ProcessPoolExecutor() as pool:
+        files = [str(path) for path in find_files(options.paths)]
         batches = [files[i : i + BATCH] for i in range(0, len(files), BATCH)]
         jobs = [(options.program, options.readelf, batch) for batch in batches]
         count = 0

@@ -7,7 +7,7 @@ ELF header
   Machine:              ARM
   Version:              1
   Entry point:          0x0
-  Flags:                0x5000400
+  Flags:                0x5000400, Version5 EABI, hard-float ABI
   Header size:          52 bytes
   Program headers:      7 of 32 bytes at offset 52
   Section headers:      23 of 40 bytes at offset 5620
@@ -189,3 +189,24 @@ Hash table .gnu.hash (GNU): 6 symbols in 3 buckets
 
 Functions called at the end, from the last one, in .fini_array: 1
   00001ee0: 000004b4 at_end
+
+Attributes in .ARM.attributes by aeabi: 19
+  Tag_conformance: "2.09"
+  Tag_CPU_arch: v7
+  Tag_CPU_arch_profile: Application
+  Tag_ARM_ISA_use: Yes
+  Tag_THUMB_ISA_use: Thumb-2
+  Tag_FP_arch: VFPv3-D16
+  Tag_ABI_PCS_RW_data: PC-relative
+  Tag_ABI_PCS_RO_data: PC-relative
+  Tag_ABI_PCS_GOT_use: GOT-indirect
+  Tag_ABI_PCS_wchar_t: 4
+  Tag_ABI_FP_denormal: Needed
+  Tag_ABI_FP_number_model: IEEE 754
+  Tag_ABI_align_needed: 8-byte
+  Tag_ABI_align_preserved: 8-byte, except leaf SP
+  Tag_ABI_enum_size: int
+  Tag_ABI_VFP_args: VFP registers
+  Tag_ABI_optimization_goals: Prefer Speed
+  Tag_CPU_unaligned_access: v6
+  Tag_ABI_FP_16bit_format: IEEE 754
