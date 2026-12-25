@@ -356,7 +356,7 @@ TEST(Content, OverlappingFunctionArrays)
     ElfDecoder decoder;
     ASSERT_TRUE(decoder.parse(file));
     // The next section gets the header of the array too.
-    const std::size_t headers = decoder.header().sectionsOffset;
+    const auto headers = static_cast<std::size_t>(decoder.header().sectionsOffset);
     std::copy_n(file.begin() + static_cast<std::ptrdiff_t>(headers + std::size_t{content} * 64), 64,
                 file.begin() + static_cast<std::ptrdiff_t>(headers + (std::size_t{content} + 1) * 64));
     ASSERT_TRUE(decoder.parse(file));

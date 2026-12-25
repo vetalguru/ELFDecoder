@@ -62,8 +62,8 @@ Content makeRepeated(std::size_t size, std::uint32_t seed)
         {
             break;
         }
-        const auto start = piece.begin() + number % 300;
-        result.insert(result.end(), start, start + number / 300 % 90 + 4);
+        const elf::Bytes part = elf::Bytes(piece).subspan(number % 300, number / 300 % 90 + 4);
+        result.insert(result.end(), part.begin(), part.end());
     }
     result.resize(size);
     return result;

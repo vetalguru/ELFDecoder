@@ -56,6 +56,9 @@ public:
         return result;
     }
 
+    /// A size in up to 4 bytes.
+    std::size_t size(std::size_t bytes) { return static_cast<std::size_t>(number(bytes)); }
+
 private:
     Bytes m_data;
 };
@@ -313,7 +316,7 @@ private:
     static std::vector<std::uint8_t> readWeights(Input& input)
     {
         std::vector<std::uint8_t> weights;
-        const std::size_t size = input.number(1);
+        const std::size_t size = input.size(1);
         constexpr std::size_t direct = 128;
         if(size >= direct)
         {
@@ -452,7 +455,7 @@ private:
         {
             static constexpr std::array<std::size_t, 4> headerSizes{1, 2, 1, 3};
             const std::size_t headerSize = headerSizes.at(format);
-            const std::size_t size = input.number(headerSize) >> (headerSize == 1 ? 3U : 4U);
+            const std::size_t size = input.size(headerSize) >> (headerSize == 1 ? 3U : 4U);
             if(type == repeated)
             {
                 return std::vector<std::uint8_t>(size, input.take(1).front());
@@ -463,8 +466,8 @@ private:
         const std::size_t headerSize = format < 2 ? 3 : format + 2;
         const unsigned sizeBits = format < 2 ? 10 : 4 * format + 6;
         const std::uint64_t header = input.number(headerSize) >> 4U;
-        const std::size_t size = header & ((1U << sizeBits) - 1);
-        Input packed(input.take(header >> sizeBits));
+        const auto size = static_cast<std::size_t>(header & ((1U << sizeBits) - 1));
+        Input packed(input.take(static_cast<std::size_t>(header >> sizeBits)));
         if(type == withCode)
         {
             m_literalCode.emplace(packed);
@@ -481,7 +484,7 @@ private:
         }
         else
         {
-            const std::array<std::size_t, 3> sizes{packed.number(2), packed.number(2), packed.number(2)};
+            const std::array<std::size_t, 3> sizes{packed.size(2), packed.size(2), packed.size(2)};
             const std::size_t part = (size + 3) / 4;
             for(const std::size_t packedSize : sizes)
             {
@@ -498,16 +501,16 @@ private:
 
     void readSequences(Input& input, Bytes literals)
     {
-        std::size_t count = input.number(1);
+        std::size_t count = input.size(1);
         constexpr std::size_t twoBytes = 128;
         constexpr std::size_t threeBytes = 255;
         if(count == threeBytes)
         {
-            count = input.number(2) + 0x7f00;
+            count = input.size(2) + 0x7f00;
         }
         else if(count >= twoBytes)
         {
-            count = (count - twoBytes) * 256 + input.number(1);
+            count = (count - twoBytes) * 256 + input.size(1);
         }
         if(count == 0)
         {
@@ -654,7 +657,7 @@ std::vector<std::uint8_t> unpackZstd(Bytes data, std::size_t size)
         }
         else if((magic & ~std::uint64_t{0xf}) == skippedMagic)
         {
-            input.take(input.number(4));
+            input.take(input.size(4));
         }
         else
         {

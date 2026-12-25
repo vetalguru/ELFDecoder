@@ -266,6 +266,18 @@ TEST(App, SectionContent)
     }
 }
 
+TEST(App, FunctionArrays)
+{
+    ElfBuilder builder;
+    builder.section({.name = ".preinit_array",
+                     .type = elf::section_type::preInitArray,
+                     .content = builder.writer().u64(0x1230)});
+    const Result result = runWith({"-i", "-"}, builder);
+    EXPECT_EQ(result.code, 0);
+    EXPECT_TRUE(contains(result.out, "before the libraries start")) << result.out;
+    EXPECT_TRUE(contains(result.out, "1230")) << result.out;
+}
+
 TEST(App, PackedContent)
 {
     const std::string object = std::string(ELFDECODER_TEST_DATA) + "/x86_64.o";
